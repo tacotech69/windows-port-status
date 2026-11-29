@@ -10,6 +10,7 @@
 <section class="task" aria-labelledby="task"><div class="k">Current work</div><h2 id="task">Waiting for a status record</h2><div class="spread"><span id="activity" aria-live="polite"></span><strong id="count" class="count"></strong></div><div class="bar" id="bar" role="progressbar" aria-label="Verified task milestones" aria-valuemin="0"></div><ol id="steps"></ol></section>
 <section aria-labelledby="perf"><h2 id="perf">Moving waterfront</h2><p id="caption" class="sub"></p><div class="metrics"><div class="metric"><b id="rendered">—</b><span>Rendered FPS</span></div><div class="metric"><b id="desktop">—</b><span>Desktop updates/s</span></div><div class="metric"><b id="p95">—</b><span>p95 frame time · ms</span></div></div><p id="decision"></p></section>
 <section><h2>Test record</h2><table><thead><tr><th scope="col">Condition</th><th scope="col">Rendered FPS</th><th scope="col">Updates/s</th><th scope="col">p95 ms</th></tr></thead><tbody id="history"></tbody></table></section>
+<section aria-labelledby="work-log"><h2 id="work-log">Work by turn</h2><div id="turns"><p class="sub">Loading recorded outcomes</p></div></section>
 <footer><span id="asof">Awaiting measurements</span><span>Display target · 60 FPS</span></footer></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -38,6 +39,11 @@ function show(d){
  const metric=d.measurement;for(const k of ['rendered','desktop','p95'])$(k).textContent=metric[k].toFixed(2);
  $('caption').textContent=metric.caption;$('decision').textContent=metric.decision||d.decision;
  $('history').replaceChildren(...d.history.map(r=>{const tr=document.createElement('tr');[r.label,r.rendered.toFixed(2),r.desktop.toFixed(2),r.p95.toFixed(2)].forEach(v=>tr.appendChild(cell('td',v)));return tr}));
+ const turns=(d.turns||[]).slice().reverse();
+ function entry(t){const div=document.createElement('article');div.style.cssText='border-bottom:1px solid var(--line);padding:12px 0';div.append(cell('small',new Date(t.at).toLocaleString()+' · '+t.kind),cell('h3',t.action),cell('p',t.outcome));return div}
+ const items=turns.slice(0,5).map(entry);
+ if(turns.length>5){const older=document.createElement('details');older.append(cell('summary','Earlier turns ('+(turns.length-5)+')'),...turns.slice(5).map(entry));items.push(older)}
+ $('turns').replaceChildren(...(items.length?items:[cell('p','No turn outcomes recorded yet.')]));
  $('asof').textContent='Status checked '+new Date(d.checked).toLocaleString();connection();
 }
 function local(){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./snapshot.js?t='+Date.now();s.onload=()=>{s.remove();resolve(window.rendererSnapshot)};s.onerror=()=>{s.remove();reject(Error('Local snapshot unavailable'))};document.head.appendChild(s)})}
