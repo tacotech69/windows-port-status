@@ -18,7 +18,7 @@ function cell(tag,text){const el=document.createElement(tag);el.textContent=text
 function connection(){
  if(!current)return;const age=(Date.now()-Date.parse(current.checked))/1000;
  const stale=!Number.isFinite(age)||age>180;
- $('connection').textContent=failed?'Feed unavailable · last snapshot':current.state==='finished'?'Test finished':current.state==='stopped'?'Test stopped':stale?'Last known status':'Tracking test';
+ $('connection').textContent=failed?'Feed unavailable · last snapshot':current.state==='finished'?'Task complete':current.state==='stopped'?'Task stopped':stale?'Last known status':'Tracking activity';
  $('connection').className='pill'+(stale||failed||current.state==='stopped'?' quiet':'');
 }
 function show(d){
@@ -36,7 +36,7 @@ function show(d){
  $('bar').replaceChildren(...d.steps.map(s=>{const el=document.createElement('i');if(s.done)el.className='done';return el}));
  $('steps').replaceChildren(...d.steps.map(s=>{const el=cell('li',s.label);if(s.done)el.className='done';return el}));
  const metric=d.measurement;for(const k of ['rendered','desktop','p95'])$(k).textContent=metric[k].toFixed(2);
- $('caption').textContent=metric.caption;$('decision').textContent=d.decision;
+ $('caption').textContent=metric.caption;$('decision').textContent=metric.decision||d.decision;
  $('history').replaceChildren(...d.history.map(r=>{const tr=document.createElement('tr');[r.label,r.rendered.toFixed(2),r.desktop.toFixed(2),r.p95.toFixed(2)].forEach(v=>tr.appendChild(cell('td',v)));return tr}));
  $('asof').textContent='Status checked '+new Date(d.checked).toLocaleString();connection();
 }
@@ -44,10 +44,11 @@ function local(){return new Promise((resolve,reject)=>{const s=document.createEl
 async function refresh(){
  try{let d;if(location.hostname.endsWith('.github.io')){
  const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').filter(Boolean)[0];
- const url='https://raw.githubusercontent.com/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)+'/live/status.json?t='+Math.floor(Date.now()/15000);
- const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!res.ok)throw Error('Feed unavailable');d=await res.json()
+ const url='https://api.github.com/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)+'/contents/status.json?ref=live&t='+Math.floor(Date.now()/70000);
+ const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!res.ok)throw Error('Feed unavailable');
+ const file=await res.json();d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))))
  }else{d=await local()}failed=false;show(d);received++}
  catch(e){failed=true;if(!received&&!current){try{show(await local())}catch{ $('connection').textContent='Feed unavailable' }}connection()}
 }
-refresh();setInterval(refresh,15000);setInterval(connection,10000);
+refresh();setInterval(refresh,location.hostname.endsWith('.github.io')?70000:15000);setInterval(connection,10000);
 </script></body></html>
