@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Renderer performance · Live status</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1015;color:#eef2f3;font:16px/1.5 "Barlow","Segoe UI",sans-serif}main{max-width:940px;margin:auto;padding:34px 24px 54px}header,footer,.spread{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{border-bottom:1px solid #344049;padding-bottom:18px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,4vw,38px);letter-spacing:-.035em;font-weight:620}h2{font-size:21px;letter-spacing:-.02em}h3{font-size:16px}.sub,small,time,footer{color:#acb9c4}.sub{margin-top:4px}.pill{color:#9be8d5;font-size:14px}.pill::before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:8px}.quiet{color:#ddbf86}section{margin-top:30px}.task{background:#142027;border:1px solid #30424b;border-radius:12px;padding:clamp(16px,3vw,27px)}.k{color:#b7c4cc;font-size:14px}.task h2{font-size:clamp(23px,3.4vw,34px);margin:.22em 0 .6em}.count{font-variant-numeric:tabular-nums;color:#90e6d0}.bar{display:flex;gap:5px;margin:9px 0 15px;height:9px}.bar i{flex:1;background:#35464f;border-radius:2px}.bar .done{background:#83dfc9}ol{padding:0;margin:14px 0 0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px}li::before{content:"○";color:#82929f;margin-right:8px}li.done::before{content:"✓";color:#83dfc9}li{color:#b9c6cf;font-size:14px}li.done{color:#e3efec}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#324049;border:1px solid #324049;border-radius:10px;overflow:hidden;margin-top:13px}.metric{background:#121a21;padding:18px 20px}.metric b{display:block;font-variant-numeric:tabular-nums;font-size:clamp(25px,4vw,40px);font-weight:570;letter-spacing:-.03em}.metric span{color:#b4c4ce;font-size:14px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:10px}th,td{text-align:right;padding:10px 5px;border-bottom:1px solid #2a373f}th:first-child,td:first-child{text-align:left}th{color:#b4c4ce;font-size:13px;font-weight:500}footer{border-top:1px solid #344049;margin-top:27px;padding-top:14px;font-size:13px}a{color:#9ae5d5}#decision{margin-top:10px;color:#d3dedf}@media(max-width:580px){main{padding:20px 14px 36px}.metric{padding:12px 7px}.metric span,th{font-size:12px}ol{grid-template-columns:1fr}td{font-size:13px}.task{padding:16px}}
+</style></head><body><main>
+<header><h1>GTA VI · Windows port</h1><span id="connection" class="pill quiet" role="status">Loading status</span></header>
+<section aria-labelledby="overall"><div class="spread"><h2 id="overall">Port milestones</h2><strong id="portcount" class="count"></strong></div><div id="portbar" class="bar" role="progressbar" aria-label="Verified Windows port criteria" aria-valuemin="0"></div><p class="sub">Each completed criterion counts once. Remaining work varies in size.</p><details><summary style="cursor:pointer;color:#a7e5d7;margin-top:10px">Acceptance criteria and evidence summaries</summary><div id="criteria"></div></details></section>
+<section class="task" aria-labelledby="task"><div class="k">Current work</div><h2 id="task">Waiting for a status record</h2><div class="spread"><span id="activity" aria-live="polite"></span><strong id="count" class="count"></strong></div><div class="bar" id="bar" role="progressbar" aria-label="Verified task milestones" aria-valuemin="0"></div><ol id="steps"></ol></section>
+<section aria-labelledby="perf"><h2 id="perf">Moving waterfront</h2><p id="caption" class="sub"></p><div class="metrics"><div class="metric"><b id="rendered">—</b><span>Rendered FPS</span></div><div class="metric"><b id="desktop">—</b><span>Desktop updates/s</span></div><div class="metric"><b id="p95">—</b><span>p95 frame time · ms</span></div></div><p id="decision"></p></section>
+<section><h2>Test record</h2><table><thead><tr><th scope="col">Condition</th><th scope="col">Rendered FPS</th><th scope="col">Updates/s</th><th scope="col">p95 ms</th></tr></thead><tbody id="history"></tbody></table></section>
+<footer><span id="asof">Awaiting measurements</span><span>Display target · 60 FPS</span></footer></main>
+<script>
+const $=id=>document.getElementById(id);
+let current=null, failed=false, received=0;
+function cell(tag,text){const el=document.createElement(tag);el.textContent=text;return el}
+function connection(){
+ if(!current)return;const age=(Date.now()-Date.parse(current.checked))/1000;
+ const stale=!Number.isFinite(age)||age>180;
+ $('connection').textContent=failed?'Feed unavailable · last snapshot':current.state==='finished'?'Test finished':current.state==='stopped'?'Test stopped':stale?'Last known status':'Tracking test';
+ $('connection').className='pill'+(stale||failed||current.state==='stopped'?' quiet':'');
+}
+function show(d){
+ if(d.version!==1||!Array.isArray(d.steps)||!d.steps.length||!Array.isArray(d.history))throw Error('Invalid status');
+ if(current&&Date.parse(d.checked)<Date.parse(current.checked))return;
+ current=d;const n=d.steps.filter(s=>s.done).length;
+ const gates=d.port,verified=gates.filter(g=>g.status==='verified').length;
+ $('portcount').textContent=verified+' / '+gates.length+' verified';
+ $('portbar').setAttribute('aria-valuenow',verified);$('portbar').setAttribute('aria-valuemax',gates.length);
+ $('portbar').replaceChildren(...gates.map(g=>{const el=document.createElement('i');el.title=g.area+' · '+g.status;if(g.status==='verified')el.className='done';return el}));
+ $('criteria').replaceChildren(...gates.map(g=>{const row=document.createElement('div');row.style.cssText='padding:10px 0;border-bottom:1px solid #344049';row.append(cell('strong',g.area+' · '+g.status),cell('div',g.criterion),cell('small',g.note));return row}));
+ $('task').textContent=d.task;$('activity').textContent=d.activity;$('count').textContent=n+' / '+d.steps.length+' milestones';
+ $('bar').setAttribute('aria-valuenow',n);$('bar').setAttribute('aria-valuemax',d.steps.length);
+ $('bar').replaceChildren(...d.steps.map(s=>{const el=document.createElement('i');if(s.done)el.className='done';return el}));
+ $('steps').replaceChildren(...d.steps.map(s=>{const el=cell('li',s.label);if(s.done)el.className='done';return el}));
+ const metric=d.measurement;for(const k of ['rendered','desktop','p95'])$(k).textContent=metric[k].toFixed(2);
+ $('caption').textContent=metric.caption;$('decision').textContent=d.decision;
+ $('history').replaceChildren(...d.history.map(r=>{const tr=document.createElement('tr');[r.label,r.rendered.toFixed(2),r.desktop.toFixed(2),r.p95.toFixed(2)].forEach(v=>tr.appendChild(cell('td',v)));return tr}));
+ $('asof').textContent='Status checked '+new Date(d.checked).toLocaleString();connection();
+}
+function local(){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./snapshot.js?t='+Date.now();s.onload=()=>{s.remove();resolve(window.rendererSnapshot)};s.onerror=()=>{s.remove();reject(Error('Local snapshot unavailable'))};document.head.appendChild(s)})}
+async function refresh(){
+ try{let d;if(location.hostname.endsWith('.github.io')){
+ const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').filter(Boolean)[0];
+ const url='https://raw.githubusercontent.com/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)+'/live/status.json?t='+Math.floor(Date.now()/15000);
+ const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!res.ok)throw Error('Feed unavailable');d=await res.json()
+ }else{d=await local()}failed=false;show(d);received++}
+ catch(e){failed=true;if(!received&&!current){try{show(await local())}catch{ $('connection').textContent='Feed unavailable' }}connection()}
+}
+refresh();setInterval(refresh,15000);setInterval(connection,10000);
+</script></body></html>
