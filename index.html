@@ -358,13 +358,12 @@ function show(d){
   const pkg=d.packageCode;
   if(pkg && pkg.executableBytes>0 && pkg.verifiedBytes>=0 && pkg.verifiedBytes<=pkg.executableBytes){
    const pct=100*pkg.verifiedBytes/pkg.executableBytes;
-   const headlinePct=value=>value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
-   $('portpct').textContent=headlinePct(pct);
+   $('portpct').textContent=formatPercent(pct);
    $('portlabel').textContent='of packaged CPU code verified on Windows';
    $('portfill').style.width=pct+'%';
    $('portbar').setAttribute('aria-valuenow',String(pct));
-   $('portbar').setAttribute('aria-valuetext',headlinePct(pct)+' verified, '+headlinePct(100-pct)+' remaining to verify');
-   $('portcount').textContent=headlinePct(100-pct)+' remains to verify. '+pkg.verifiedBytes.toLocaleString('en-US')+' of '+pkg.executableBytes.toLocaleString('en-US')+' original bytes verified across the main program and '+(pkg.modules-1)+' libraries.';
+   $('portbar').setAttribute('aria-valuetext',formatPercent(pct)+' of original CPU code converted and verified');
+   $('portcount').textContent=pkg.verifiedBytes.toLocaleString('en-US')+' of '+pkg.executableBytes.toLocaleString('en-US')+' original bytes verified across the main program and '+(pkg.modules-1)+' libraries.';
   }else{
    $('portpct').textContent='Awaiting package inventory';
    $('portlabel').textContent='Packaged CPU code verified on Windows';
@@ -390,7 +389,8 @@ function show(d){
   $('portgain').hidden=!gain;
   if(gain){
    const signed=new Intl.NumberFormat('en-US',{signDisplay:'always'});
-   $('portgain').textContent='Latest translation run: '+signed.format(gain.routines)+' whole functions and '+signed.format(gain.bytes)+' unique original bytes.';
+   const change=pkg?.executableBytes>0 ? ' ('+(100*gain.bytes/pkg.executableBytes).toLocaleString('en-US',{maximumFractionDigits:4,signDisplay:'always'})+' percentage points)' : '';
+   $('portgain').textContent='Latest verified gain'+change+' \u00b7 '+signed.format(gain.routines)+' whole functions and '+signed.format(gain.bytes)+' unique original bytes.';
   }
  }else{$('portpct').textContent='Awaiting inventory';$('portlabel').textContent='Packaged CPU code verified on Windows';$('portcount').textContent='The current snapshot has no verified byte count.'}
  const checks=gates.flatMap(g=>g.checks||[]),passed=checks.filter(c=>c.passed).length;
