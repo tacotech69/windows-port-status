@@ -15,13 +15,11 @@
 </style></head><body><main>
 <header><h1><em>GTA VI</em> · Windows port</h1><span id="connection" class="pill quiet" role="status">Loading status</span></header>
 <section id="overall-section" aria-labelledby="overall">
-<h2 id="overall">How much of the game has been converted to Windows?</h2>
-<p><strong>Whole game</strong> <span id="whole-game">Unmeasured</span>. <span id="scope-gap">Script and shader coverage is still being reconciled.</span></p>
-<h3>Game CPU code converted</h3>
-<strong id="portpct" class="overall-number">Loading</strong>
+<h2 id="overall"><strong id="portpct" class="overall-number">Loading</strong> <span id="portlabel">Packaged CPU code verified on Windows</span></h2>
 <div id="portbar" class="scale" role="progressbar" aria-label="Share of packaged CPU code verified on Windows" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
 <p id="portcount" class="sub"></p>
-<p class="sub">A function counts when its Windows implementation matches the original in tests. This includes development builds. Each original byte counts once.</p>
+<p><strong>Whole-game completion is <span id="whole-game">unknown</span>.</strong> <span id="scope-gap">The full inventory of scripts and shaders is still incomplete.</span> <span id="whole-missions"></span></p>
+<p class="sub">Each original byte counts once when its Windows implementation matches the original in tests, including tests in development builds.</p>
 <p id="portgain" class="sub" hidden></p>
 </section>
 <section aria-label="What this means for playing the game" id="player-summary">
@@ -353,20 +351,23 @@ function show(d){
   const mainPercent=100*code.verifiedBytes/code.executableBytes;
   $('main-progress').textContent=formatPercent(mainPercent)+' of the main executable converted. '+code.verifiedBytes.toLocaleString('en-US')+' of '+code.executableBytes.toLocaleString('en-US')+' original bytes verified.';
   const shaderScope=d.shaderSurvey;
-  if(shaderScope)$('scope-gap').textContent='The GPU survey found '+shaderScope.programs.toLocaleString('en-US')+' distinct programs in two sources. Script coverage and whole-game verification are still open.';
+  $('scope-gap').textContent='The full inventory of scripts and shaders is still incomplete.';
   if(shaderScope && d.scriptSurvey && d.scriptSurvey.totalUnits===null){
-   $('scope-gap').textContent='We surveyed '+d.scriptSurvey.archives+' script archives and '+shaderScope.programs.toLocaleString('en-US')+' shader programs. The script code total is still unknown.';
+   $('scope-gap').textContent='The total amount of script code is still unknown.';
   }
   const pkg=d.packageCode;
   if(pkg && pkg.executableBytes>0 && pkg.verifiedBytes>=0 && pkg.verifiedBytes<=pkg.executableBytes){
    const pct=100*pkg.verifiedBytes/pkg.executableBytes;
-   $('portpct').textContent=formatPercent(pct);
+   const headlinePct=value=>value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+   $('portpct').textContent=headlinePct(pct);
+   $('portlabel').textContent='of packaged CPU code verified on Windows';
    $('portfill').style.width=pct+'%';
    $('portbar').setAttribute('aria-valuenow',String(pct));
-   $('portbar').setAttribute('aria-valuetext',formatPercent(pct)+' of packaged CPU code converted and verified');
-   $('portcount').textContent=pkg.verifiedBytes.toLocaleString('en-US')+' of '+pkg.executableBytes.toLocaleString('en-US')+' original code bytes verified across the main executable and '+(pkg.modules-1)+' libraries. All current credit comes from the main executable.';
+   $('portbar').setAttribute('aria-valuetext',headlinePct(pct)+' verified, '+headlinePct(100-pct)+' remaining to verify');
+   $('portcount').textContent=headlinePct(100-pct)+' remains to verify. '+pkg.verifiedBytes.toLocaleString('en-US')+' of '+pkg.executableBytes.toLocaleString('en-US')+' original bytes verified across the main program and '+(pkg.modules-1)+' libraries.';
   }else{
    $('portpct').textContent='Awaiting package inventory';
+   $('portlabel').textContent='Packaged CPU code verified on Windows';
    $('portcount').textContent='';
    $('portfill').style.width='0';
    $('portbar').removeAttribute('aria-valuenow');
@@ -391,10 +392,11 @@ function show(d){
    const signed=new Intl.NumberFormat('en-US',{signDisplay:'always'});
    $('portgain').textContent='Latest translation run: '+signed.format(gain.routines)+' whole functions and '+signed.format(gain.bytes)+' unique original bytes.';
   }
- }else{$('portpct').textContent='Awaiting inventory';$('portcount').textContent='The current snapshot has no verified byte count.'}
+ }else{$('portpct').textContent='Awaiting inventory';$('portlabel').textContent='Packaged CPU code verified on Windows';$('portcount').textContent='The current snapshot has no verified byte count.'}
  const checks=gates.flatMap(g=>g.checks||[]),passed=checks.filter(c=>c.passed).length;
  $('check-count').textContent=passed+' of '+checks.length+' release checks passed. '+verified+' of '+gates.length+' areas signed off.';
  const missions=d.coverage?.campaign?.done;
+ $('whole-missions').textContent=Number.isInteger(missions)?'Native missions completed: '+missions+'.':'';
  $('plain-play').textContent=(d.playerSummary?.play||'Current native preview coverage is in the engineering details.')+(Number.isInteger(missions)?' Native missions completed: '+missions+'.':'');
  $('plain-fps').textContent=d.playerSummary?.performance||'No native campaign FPS comparison has been verified.';
  $('plain-now').textContent=d.activity;
