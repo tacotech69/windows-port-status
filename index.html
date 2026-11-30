@@ -14,9 +14,10 @@
 <section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#subsystems">View progress by subsystem</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a> &nbsp;&middot;&nbsp; <a href="#native-code">See native code translation</a></section>
 <section id="breakdown" aria-labelledby="breakdown-title">
 <h2 id="breakdown-title">How much has moved to Windows?</h2>
-<p class="sub">The full game function count is still unknown. Switch views to see the work with a measured total.</p>
-<label class="inventory-filter" for="breakdown-view">Measure <select id="breakdown-view"><option value="native">Native translation and content</option><option value="checks">Checks in each release area</option><option value="shaders">Shader conversion and matching</option></select></label>
-<table class="translation-table"><thead><tr><th scope="col">Area and scope</th><th scope="col">Verified / total</th><th scope="col">Left</th><th scope="col">Verified %</th></tr></thead><tbody id="breakdown-rows"></tbody></table>
+<p class="sub">Each percentage uses the unit named in its row. The total number of functions in the game is still unknown.</p>
+<label class="inventory-filter" for="breakdown-view">Measure <select id="breakdown-view"><option value="summary">Port overview</option><option value="native">Native translation and content</option><option value="checks">Checks in each release area</option><option value="shaders">Shader conversion and matching</option><option value="object">Materials on one object</option><option value="material">Objects using one material</option></select></label>
+<div id="detail-filter" hidden><label class="inventory-filter" for="breakdown-item"><span id="detail-label"></span> <select id="breakdown-item"></select></label></div>
+<div style="overflow-x:auto"><table class="translation-table"><thead><tr><th scope="col">Area and scope</th><th scope="col">Verified / total</th><th scope="col">Left</th><th scope="col">Verified %</th></tr></thead><tbody id="breakdown-rows"></tbody></table></div>
 </section>
 <section class="task" aria-labelledby="task"><div class="k">Current work</div><h2 id="task">Waiting for a status record</h2><div class="spread"><span id="activity" aria-live="polite"></span><strong id="count" class="count"></strong></div><div class="bar" id="bar" role="progressbar" aria-label="Verified task milestones" aria-valuemin="0"></div><ol id="steps"></ol></section>
 <section id="native-code" aria-labelledby="code-heading"><h2 id="code-heading">Code verified on native Windows</h2><p class="sub">Each row counts functions with verified Windows behavior. The full game function inventory is still open.</p><table class="translation-table"><thead><tr><th scope="col">Code area</th><th scope="col">Verified / surveyed</th><th scope="col">Remaining</th><th scope="col">Verified %</th></tr></thead><tbody id="code-rows"></tbody></table></section>
@@ -59,17 +60,48 @@ function releaseRows(d){
 }
 function showBreakdown(d){
  const c=d.coverage||{}, view=$('breakdown-view').value;
- let rows;
- if(view==='checks')rows=releaseRows(d);
- else if(view==='shaders')rows=c.translation||[];
- else rows=[
-  ...(c.nativeCode||[]),
-  ...(c.metrics||[]).filter(m=>['Geometry batches drawn','Models appearing in the preview','Material families drawn'].includes(m.label)).map(m=>({...m,scope:'Installed district preview across '+c.maps+' surveyed maps.'})),
-  ...(c.campaign?[{...c.campaign,scope:'Verified completions in standalone Windows gameplay.'}]:[])
- ];
- $('breakdown-rows').replaceChildren(...rows.map(inventoryRow))
+ const body=$('breakdown-rows'), sections=document.createDocumentFragment();
+ function section(title,items){
+  const heading=cell('th',title);heading.colSpan=4;heading.scope='colgroup';heading.className='inventory-heading';
+  const row=cell('tr','');row.append(heading);sections.append(row,...items.map(inventoryRow))
+ }
+ const detail=view==='object'||view==='material';
+ $('detail-filter').hidden=!detail;
+ if(detail){
+  const objects=view==='object', selector=$('breakdown-item'), previous=selector.value;
+  const options=[...(objects?c.objects||[]:c.materials||[])].sort((a,b)=>a.label.localeCompare(b.label));
+  $('detail-label').textContent=objects?'Object':'Material';
+  const names=options.map(x=>x.label);
+  if(selector.dataset.view!==view||JSON.stringify(names)!==selector.dataset.names){
+   selector.replaceChildren(...names.map(name=>new Option(name,name)));
+   if(names.includes(previous))selector.value=previous;
+   selector.dataset.view=view;selector.dataset.names=JSON.stringify(names)
+  }
+  const item=options.find(x=>x.label===selector.value);
+  if(item){
+   const matches=(c.objectMaterials||[]).filter(pair=>pair[view]===item.label);
+   section('Installed district preview · '+c.maps+' surveyed maps',[
+    {...item,scope:'All surveyed geometry batches for this '+view+'.'}
+   ]);
+   if(matches.length)section(objects?'Geometry batches by material':'Geometry batches by object',matches.map(pair=>({
+    label:objects?pair.material:pair.object,done:pair.done,total:pair.total,scope:'Batches drawn in the installed preview'
+   })));
+   else section('Detailed inventory pending',[])
+  }
+ }else{
+  const summary=view==='summary';
+  if(summary||view==='native'){
+   section('Functions verified on Windows',c.nativeCode||[]);
+   section('Installed district preview · '+c.maps+' surveyed maps',c.metrics||[]);
+   if(c.campaign)section('Standalone campaign',[{...c.campaign,scope:'Missions completed in standalone Windows gameplay.'}])
+  }
+  if(summary||view==='checks')section('Release checks by subsystem',releaseRows(d));
+  if(view==='shaders')section('Shader conversion and matching',c.translation||[])
+ }
+ body.replaceChildren(sections)
 }
 $('breakdown-view').addEventListener('change',()=>{if(current)showBreakdown(current)});
+$('breakdown-item').addEventListener('change',()=>{if(current)showBreakdown(current)});
 function showInventory(d){
  const c=d.coverage||{}, selected=$('inventory-area').value;
  const rows=$('translation-rows'), contents=document.createDocumentFragment();
