@@ -16,12 +16,12 @@
 <header><h1><em>GTA VI</em> · Windows port</h1><span id="connection" class="pill quiet" role="status">Loading status</span></header>
 <section id="overall-section" aria-labelledby="overall">
 <h2 id="overall">How much of the game has been converted to Windows?</h2>
-<p><strong>Whole game</strong> <span id="whole-game">Unmeasured</span>. We still need a complete inventory of game scripts and GPU programs.</p>
+<p><strong>Whole game</strong> <span id="whole-game">Unmeasured</span>. <span id="scope-gap">Script and shader coverage is still being reconciled.</span></p>
 <h3>Game CPU code converted</h3>
 <strong id="portpct" class="overall-number">Loading</strong>
 <div id="portbar" class="scale" role="progressbar" aria-label="Share of packaged CPU code verified on Windows" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
 <p id="portcount" class="sub"></p>
-<p class="sub">A function counts when its Windows implementation matches the original in tests. The bar counts each original byte once.</p>
+<p class="sub">A function counts when its Windows implementation matches the original in tests. This includes development builds. Each original byte counts once.</p>
 <p id="portgain" class="sub" hidden></p>
 </section>
 <section aria-label="What this means for playing the game" id="player-summary">
@@ -352,6 +352,11 @@ function show(d){
   const formatPercent=pct=>pct.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4})+'%';
   const mainPercent=100*code.verifiedBytes/code.executableBytes;
   $('main-progress').textContent=formatPercent(mainPercent)+' of the main executable converted. '+code.verifiedBytes.toLocaleString('en-US')+' of '+code.executableBytes.toLocaleString('en-US')+' original bytes verified.';
+  const shaderScope=d.shaderSurvey;
+  if(shaderScope)$('scope-gap').textContent='The GPU survey found '+shaderScope.programs.toLocaleString('en-US')+' distinct programs in two sources. Script coverage and whole-game verification are still open.';
+  if(shaderScope && d.scriptSurvey && d.scriptSurvey.totalUnits===null){
+   $('scope-gap').textContent='We surveyed '+d.scriptSurvey.archives+' script archives and '+shaderScope.programs.toLocaleString('en-US')+' shader programs. The script code total is still unknown.';
+  }
   const pkg=d.packageCode;
   if(pkg && pkg.executableBytes>0 && pkg.verifiedBytes>=0 && pkg.verifiedBytes<=pkg.executableBytes){
    const pct=100*pkg.verifiedBytes/pkg.executableBytes;
@@ -372,13 +377,13 @@ function show(d){
   if(milestone){
    const earned=Math.max(0,code.verifiedBytes-milestone.fromBytes);
    const needed=milestone.targetBytes-milestone.fromBytes;
-   $('target-progress').textContent='25-point goal: '+earned.toLocaleString('en-US')+' of '+needed.toLocaleString('en-US')+' additional original bytes behavior-verified. '+Math.max(0,needed-earned).toLocaleString('en-US')+' bytes remain.';
+   $('target-progress').textContent='25-point goal on the main executable. '+earned.toLocaleString('en-US')+' of '+needed.toLocaleString('en-US')+' additional original bytes behavior-verified. '+Math.max(0,needed-earned).toLocaleString('en-US')+' bytes remain.';
   }
   const objects=d.windowsObjects;
   $('object-progress').hidden=!objects;
   if(objects){
    const open=objects.openTargets.toLocaleString('en-US');
-   $('object-progress').textContent='Reassembled for Windows linking: '+objects.bytes.toLocaleString('en-US')+' original bytes. '+open+' original code or data targets still use test placeholders.';
+   $('object-progress').textContent='Prepared for Windows linking. '+objects.bytes.toLocaleString('en-US')+' original bytes. '+open+' original code or data targets still use test placeholders.';
   }
   const gain=code.lastRun;
   $('portgain').hidden=!gain;
