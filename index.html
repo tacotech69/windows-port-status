@@ -15,14 +15,14 @@
 </style></head><body><main>
 <header><h1><em>GTA VI</em> · Windows port</h1><span id="connection" class="pill quiet" role="status">Loading status</span></header>
 <section id="overall-section" aria-labelledby="overall">
-<h2 id="overall">Native translation of the main game executable</h2>
+<h2 id="overall">How much of the game has been converted to Windows?</h2>
+<p><strong>Whole game</strong> <span id="whole-game">Unmeasured</span>. We still need a complete inventory of game scripts and GPU programs.</p>
+<h3>Game CPU code converted</h3>
 <strong id="portpct" class="overall-number">Loading</strong>
+<div id="portbar" class="scale" role="progressbar" aria-label="Share of packaged CPU code verified on Windows" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
 <p id="portcount" class="sub"></p>
+<p class="sub">A function counts when its Windows implementation matches the original in tests. The bar counts each original byte once.</p>
 <p id="portgain" class="sub" hidden></p>
-<div id="portbar" class="scale" role="progressbar" aria-label="Verified native translation by original executable bytes" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
-<p id="target-progress" class="sub" hidden></p>
-<p id="object-progress" class="sub" hidden></p>
-<p>We count the size of each original routine once a Windows implementation matches it in tests. Game scripts, shaders and separate libraries are outside this count.</p>
 </section>
 <section aria-label="What this means for playing the game" id="player-summary">
 <dl><dt>What works on Windows?</dt><dd id="plain-play"></dd>
@@ -32,6 +32,12 @@
 </section>
 <details id="technical"><summary>Engineering details and test history</summary>
 <nav aria-label="Detailed progress"><a href="#subsystems">Subsystems</a> &nbsp; <a href="#native-scorecard">Scorecard</a> &nbsp; <a href="#translation">Inventory</a> &nbsp; <a href="#native-code">Code</a></nav>
+<section aria-labelledby="cpu-detail-title">
+<h2 id="cpu-detail-title">Main executable and translation target</h2>
+<p id="main-progress"></p>
+<p id="target-progress" class="sub" hidden></p>
+<p id="object-progress" class="sub" hidden></p>
+</section>
 <section id="subsystems" aria-labelledby="subsystem-title">
 <h2 id="subsystem-title">Windows progress by subsystem</h2>
 <label id="native-functions" class="inventory-filter" for="subsystem-measure">Show <select id="subsystem-measure"><option value="work">Measured Windows work</option><option value="code">Native code translation</option></select></label>
@@ -343,8 +349,24 @@ function show(d){
  const gates=d.port,verified=gates.filter(g=>g.status==='verified').length;
  const code=d.mainCode;
  if(code && code.executableBytes>0){
-  const pct=100*code.verifiedBytes/code.executableBytes, formatted=pct.toLocaleString('en-US',{maximumSignificantDigits:4});
-  $('portpct').textContent=formatted+'%';
+  const formatPercent=pct=>pct.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4})+'%';
+  const mainPercent=100*code.verifiedBytes/code.executableBytes;
+  $('main-progress').textContent=formatPercent(mainPercent)+' of the main executable converted. '+code.verifiedBytes.toLocaleString('en-US')+' of '+code.executableBytes.toLocaleString('en-US')+' original bytes verified.';
+  const pkg=d.packageCode;
+  if(pkg && pkg.executableBytes>0 && pkg.verifiedBytes>=0 && pkg.verifiedBytes<=pkg.executableBytes){
+   const pct=100*pkg.verifiedBytes/pkg.executableBytes;
+   $('portpct').textContent=formatPercent(pct);
+   $('portfill').style.width=pct+'%';
+   $('portbar').setAttribute('aria-valuenow',String(pct));
+   $('portbar').setAttribute('aria-valuetext',formatPercent(pct)+' of packaged CPU code converted and verified');
+   $('portcount').textContent=pkg.verifiedBytes.toLocaleString('en-US')+' of '+pkg.executableBytes.toLocaleString('en-US')+' original code bytes verified across the main executable and '+(pkg.modules-1)+' libraries. All current credit comes from the main executable.';
+  }else{
+   $('portpct').textContent='Awaiting package inventory';
+   $('portcount').textContent='';
+   $('portfill').style.width='0';
+   $('portbar').removeAttribute('aria-valuenow');
+   $('portbar').setAttribute('aria-valuetext','Package inventory unavailable');
+  }
   const milestone=code.milestone;
   $('target-progress').hidden=!milestone;
   if(milestone){
@@ -356,7 +378,7 @@ function show(d){
   $('object-progress').hidden=!objects;
   if(objects){
    const open=objects.openTargets.toLocaleString('en-US');
-   $('object-progress').textContent='Reassembled for Windows linking: '+objects.bytes.toLocaleString('en-US')+' original bytes. '+open+' original code or data targets still use test placeholders. Behavior checks determine the percentage above.';
+   $('object-progress').textContent='Reassembled for Windows linking: '+objects.bytes.toLocaleString('en-US')+' original bytes. '+open+' original code or data targets still use test placeholders.';
   }
   const gain=code.lastRun;
   $('portgain').hidden=!gain;
@@ -364,9 +386,6 @@ function show(d){
    const signed=new Intl.NumberFormat('en-US',{signDisplay:'always'});
    $('portgain').textContent='Latest translation run: '+signed.format(gain.routines)+' whole functions and '+signed.format(gain.bytes)+' unique original bytes.';
   }
-  $('portcount').textContent=code.verifiedBytes.toLocaleString('en-US')+' of '+code.executableBytes.toLocaleString('en-US')+' original executable bytes verified across '+code.verifiedRoutines+' routines.';
-  $('portfill').style.width=pct+'%';$('portbar').setAttribute('aria-valuenow',String(pct));
-  $('portbar').setAttribute('aria-valuetext',formatted+' percent of main executable bytes verified');
  }else{$('portpct').textContent='Awaiting inventory';$('portcount').textContent='The current snapshot has no verified byte count.'}
  const checks=gates.flatMap(g=>g.checks||[]),passed=checks.filter(c=>c.passed).length;
  $('check-count').textContent=passed+' of '+checks.length+' release checks passed. '+verified+' of '+gates.length+' areas signed off.';
