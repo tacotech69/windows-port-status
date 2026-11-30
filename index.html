@@ -11,10 +11,11 @@
 .inventory-filter{display:flex;gap:.7rem;align-items:center;margin-top:1rem}.inventory-filter select{font:inherit;color:var(--ink);background:#291b34;border:1px solid #85678a;border-radius:5px;padding:.35rem .55rem;max-width:100%}.translation-table .inventory-heading{text-align:left;width:auto;color:var(--pink);padding-top:1.2rem}.translation-table .fraction{display:block}.translation-table .fraction+.track-line{margin:.4rem 0 .1rem auto;width:4rem;max-width:100%}
 </style></head><body><main>
 <header><h1><em>GTA VI</em> · Windows port</h1><span id="connection" class="pill quiet" role="status">Loading status</span></header>
-<section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#subsystems">View progress by subsystem</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a></section>
+<section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#subsystems">View progress by subsystem</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a> &nbsp;&middot;&nbsp; <a href="#native-code">See native code translation</a></section>
 <section class="task" aria-labelledby="task"><div class="k">Current work</div><h2 id="task">Waiting for a status record</h2><div class="spread"><span id="activity" aria-live="polite"></span><strong id="count" class="count"></strong></div><div class="bar" id="bar" role="progressbar" aria-label="Verified task milestones" aria-valuemin="0"></div><ol id="steps"></ol></section>
+<section id="native-code" aria-labelledby="code-heading"><h2 id="code-heading">Code verified on native Windows</h2><p class="sub">Each row counts functions with verified Windows behavior. The full game function inventory is still open.</p><table class="translation-table"><thead><tr><th scope="col">Code area</th><th scope="col">Verified / surveyed</th><th scope="col">Remaining</th><th scope="col">Verified %</th></tr></thead><tbody id="code-rows"></tbody></table></section>
 <section id="translation" aria-labelledby="translation-heading"><h2 id="translation-heading">Windows port inventory</h2><p class="sub">Select an area to see what has been verified and how much remains. Each row names the work its percentage covers.</p>
-<label class="inventory-filter" for="inventory-area">Show <select id="inventory-area"><option value="all">All areas</option><option value="translation">Code and shader translation</option><option value="preview">Installed district preview</option><option value="renderer">Renderer and streaming tests</option><option value="release">Release checks and campaign</option></select></label>
+<label class="inventory-filter" for="inventory-area">Show <select id="inventory-area"><option value="all">All areas</option><option value="code">Native code translation</option><option value="translation">Shader conversion and matching</option><option value="preview">Installed district preview</option><option value="renderer">Renderer and streaming tests</option><option value="release">Release checks and campaign</option></select></label>
 <table class="translation-table"><thead><tr><th scope="col">Work measured</th><th scope="col">Verified / total</th><th scope="col">Remaining</th><th scope="col">Verified %</th></tr></thead><tbody id="translation-rows"></tbody></table></section>
 <section id="native-coverage" aria-labelledby="coverage-heading"><h2 id="coverage-heading">Native Windows coverage</h2><p class="sub" id="coverage-scope">Loading the verified scene inventory.</p><div class="coverage-grid" id="coverage-metrics"></div><details id="material-coverage"><summary>Geometry coverage for all surveyed material families</summary><p class="sub">Each row counts geometry batches drawn by the installed Windows preview across the two surveyed maps.</p><table class="translation-table"><thead><tr><th scope="col">Material family</th><th scope="col">Drawn / total</th><th scope="col">Remaining</th><th scope="col">Drawn %</th></tr></thead><tbody id="material-rows"></tbody></table></details><p id="campaign-count"></p><p class="coverage-note">The total number of code units in the full game has not been inventoried. A whole-game translation percentage is unknown.</p></section>
 <section id="subsystems" aria-labelledby="subsystem-heading"><h2 id="subsystem-heading">Native progress by subsystem</h2><p class="sub">Each row counts verified acceptance checks. Expand it for the checklist. Measured work, where available, uses its own inventory.</p><div id="criteria"></div></section>
@@ -31,6 +32,15 @@ function trackLine(done,total){
  const track=cell('span','');track.className='track-line';track.setAttribute('aria-hidden','true');
  const fill=cell('i','');fill.style.width=(100*done/total)+'%';track.append(fill);return track
 }
+function inventoryRow(m){
+ const row=cell('tr',''),label=cell('th',m.label);label.scope='row';label.append(cell('small',m.scope));
+   const fmt=n=>Number.isInteger(n)?n.toLocaleString():'\u2014', known=Number.isInteger(m.done)&&Number.isInteger(m.total)&&m.total>0;
+   const value=cell('td',fmt(m.done)+' / '+fmt(m.total)),ratio=cell('td','');
+   const fraction=cell('span',known?percent(m.done,m.total):'Pending inventory');fraction.className='fraction';ratio.append(fraction);
+   if(known)ratio.append(trackLine(m.done,m.total));
+   row.append(label,value,cell('td',known?fmt(m.total-m.done):'Unknown'),ratio);
+ return row
+}
 function showInventory(d){
  const c=d.coverage||{}, selected=$('inventory-area').value;
  const rows=$('translation-rows'), contents=document.createDocumentFragment();
@@ -38,7 +48,8 @@ function showInventory(d){
   label:g.area, done:g.checks.filter(item=>item.passed).length, total:g.checks.length, scope:'Standalone Windows release checks'
  }));
  const groups=[
-  ['translation','Code and shader translation',c.translation||[]],
+  ['code','Native code translation',c.nativeCode||[]],
+  ['translation','Shader conversion and matching',c.translation||[]],
   ['preview','Installed district preview',(c.metrics||[]).map(m=>({...m,scope:c.maps+' surveyed maps'}))],
   ['renderer','Renderer and streaming tests',d.port.flatMap(g=>(g.inventory||[]).filter(m=>g.area!=='Full campaign' && !c.metrics?.some(v=>v.label===m.label)))],
   ['release','Release checks and campaign',[...release,...(d.port.find(g=>g.area==='Full campaign')?.inventory||[])]]
@@ -47,12 +58,7 @@ function showInventory(d){
   if((selected!=='all' && selected!==id)||!items.length)continue;
   const header=cell('tr',''),heading=cell('th',title);heading.colSpan=4;heading.className='inventory-heading';header.append(heading);contents.append(header);
   for(const m of items){
-   const row=cell('tr',''),label=cell('th',m.label);label.scope='row';label.append(cell('small',m.scope));
-   const fmt=n=>Number.isInteger(n)?n.toLocaleString():'?', known=Number.isInteger(m.done)&&Number.isInteger(m.total)&&m.total>0;
-   const value=cell('td',fmt(m.done)+' / '+fmt(m.total)),ratio=cell('td','');
-   const fraction=cell('span',known?percent(m.done,m.total):'Unknown');fraction.className='fraction';ratio.append(fraction);
-   if(known)ratio.append(trackLine(m.done,m.total));
-   row.append(label,value,cell('td',known?fmt(m.total-m.done):'Unknown'),ratio);contents.append(row)
+   contents.append(inventoryRow(m))
   }
  }
  rows.replaceChildren(contents)
@@ -67,6 +73,7 @@ function showCoverage(d){
   const row=cell('tr',''),name=cell('th',m.label);name.scope='row';
   row.append(name,cell('td',m.done+' / '+m.total),cell('td',m.total-m.done),cell('td',percent(m.done,m.total)));return row
  }));
+ $('code-rows').replaceChildren(...(c?.nativeCode||[]).map(inventoryRow));
  showInventory(d);
  const expanded=new Set(Array.from(criteria.querySelectorAll('details[open]'),e=>e.dataset.area));
  if(c){
