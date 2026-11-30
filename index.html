@@ -11,9 +11,24 @@
 .inventory-filter{display:flex;gap:.7rem;align-items:center;margin-top:1rem}.inventory-filter select{font:inherit;color:var(--ink);background:#291b34;border:1px solid #85678a;border-radius:5px;padding:.35rem .55rem;max-width:100%}.translation-table .inventory-heading{text-align:left;width:auto;color:var(--pink);padding-top:1.2rem}.translation-table .fraction{display:block}.translation-table .fraction+.track-line{margin:.4rem 0 .1rem auto;width:4rem;max-width:100%}
 .inventory-filter select{min-width:0;flex-shrink:1}
 #subsystems{scroll-margin-top:1rem}.subsystem-table{width:100%;border-collapse:collapse}.subsystem-table th,.subsystem-table td{text-align:left;vertical-align:top}.subsystem-table tbody th{font-weight:600}.subsystem-table small{display:block;color:var(--muted)}.subsystem-table .track-line{max-width:8rem;margin:.35rem 0}.subsystem-table a{color:var(--aqua)}@media(max-width:620px){.subsystem-table{font-size:.86rem}.subsystem-table td,.subsystem-table th{padding:.5rem .2rem}}
+#overall-section .overall-number{display:block;font-size:clamp(2.1rem,8vw,4.3rem);line-height:1.12;margin:.4rem 0;font-variant-numeric:tabular-nums}#player-summary dt{font-weight:700;color:var(--aqua)}#player-summary dd{margin:.15rem 0 1rem}#player-summary dd:last-child{margin-bottom:0}#technical>summary{padding:1rem 0;color:var(--pink);font-weight:650;cursor:pointer}#technical nav{margin:.5rem 0 1rem}
 </style></head><body><main>
 <header><h1><em>GTA VI</em> · Windows port</h1><span id="connection" class="pill quiet" role="status">Loading status</span></header>
-<section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#subsystems">Compare progress by subsystem</a> &nbsp;&middot;&nbsp; <a href="#native-scorecard">See completed and remaining work</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a> &nbsp;&middot;&nbsp; <a href="#native-code">See native code translation</a></section>
+<section id="overall-section" aria-labelledby="overall">
+<h2 id="overall">Native translation of the main game executable</h2>
+<strong id="portpct" class="overall-number">Loading</strong>
+<p id="portcount" class="sub"></p>
+<div id="portbar" class="scale" role="progressbar" aria-label="Verified native translation by original executable bytes" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
+<p>We count the size of each original routine once a Windows implementation matches it in tests. Game scripts, shaders and separate libraries are outside this count.</p>
+</section>
+<section aria-label="What this means for playing the game" id="player-summary">
+<dl><dt>What works on Windows?</dt><dd id="plain-play"></dd>
+<dt>Does the game run faster?</dt><dd id="plain-fps"></dd>
+<dt>What is being worked on?</dt><dd id="plain-now"></dd>
+<dt>How close is it to release?</dt><dd id="check-count"></dd></dl>
+</section>
+<details id="technical"><summary>Engineering details and test history</summary>
+<nav aria-label="Detailed progress"><a href="#subsystems">Subsystems</a> &nbsp; <a href="#native-scorecard">Scorecard</a> &nbsp; <a href="#translation">Inventory</a> &nbsp; <a href="#native-code">Code</a></nav>
 <section id="subsystems" aria-labelledby="subsystem-title">
 <h2 id="subsystem-title">Windows progress by subsystem</h2>
 <label id="native-functions" class="inventory-filter" for="subsystem-measure">Show <select id="subsystem-measure"><option value="work">Measured Windows work</option><option value="code">Native code translation</option></select></label>
@@ -39,7 +54,7 @@
 <section aria-labelledby="perf"><h2 id="perf">Moving waterfront</h2><p id="caption" class="sub"></p><div class="metrics"><div class="metric"><b id="rendered">—</b><span>Rendered FPS</span></div><div class="metric"><b id="desktop">—</b><span>Desktop updates/s</span></div><div class="metric"><b id="p95">—</b><span>p95 frame time · ms</span></div></div><p id="decision"></p></section>
 <section><h2>Test record</h2><table><thead><tr><th scope="col">Condition</th><th scope="col">Rendered FPS</th><th scope="col">Updates/s</th><th scope="col">p95 ms</th></tr></thead><tbody id="history"></tbody></table></section>
 <section aria-labelledby="work-log"><h2 id="work-log">Work by turn</h2><div id="turns"><p class="sub">Loading recorded outcomes</p></div></section>
-<footer><span id="asof">Awaiting measurements</span><span>Display target · 60 FPS</span></footer></main>
+</details><footer><span id="asof">Awaiting measurements</span><span>Display target · 60 FPS</span></footer></main>
 <script>
 const $=id=>document.getElementById(id);
 let current=null, failed=false, received=0;
@@ -232,6 +247,11 @@ function showBreakdown(d){
  }
  body.replaceChildren(sections)
 }
+function openLinkedDetails(){
+ const id=location.hash.slice(1),target=id && document.getElementById(id);
+ if(target && $('technical').contains(target)){$('technical').open=true;target.scrollIntoView()}
+}
+openLinkedDetails();window.addEventListener('hashchange',openLinkedDetails);
 const breakdownPicker=$('breakdown-view');
 breakdownPicker.add(new Option('Compare all subsystems','areas'),1);
 function openAreaComparison(){
@@ -318,12 +338,20 @@ function show(d){
  if(current&&Date.parse(d.checked)<Date.parse(current.checked))return;
  current=d;const n=d.steps.filter(s=>s.done).length;
  const gates=d.port,verified=gates.filter(g=>g.status==='verified').length;
- $('portcount').textContent=verified+' / '+gates.length+' verified';
- const pct=gates.length?Math.round(1000*verified/gates.length)/10:0;
- $('portpct').textContent=pct+'%';$('portfill').style.width=pct+'%';$('portbar').setAttribute('aria-valuenow',pct);
- $('portbar').setAttribute('aria-valuetext',pct+' percent, '+verified+' of '+gates.length+' criteria verified');
+ const code=d.mainCode;
+ if(code && code.executableBytes>0){
+  const pct=100*code.verifiedBytes/code.executableBytes, formatted=pct.toLocaleString('en-US',{maximumSignificantDigits:4});
+  $('portpct').textContent=formatted+'%';
+  $('portcount').textContent=code.verifiedBytes.toLocaleString('en-US')+' of '+code.executableBytes.toLocaleString('en-US')+' original executable bytes verified across '+code.verifiedRoutines+' routines.';
+  $('portfill').style.width=pct+'%';$('portbar').setAttribute('aria-valuenow',String(pct));
+  $('portbar').setAttribute('aria-valuetext',formatted+' percent of main executable bytes verified');
+ }else{$('portpct').textContent='Awaiting inventory';$('portcount').textContent='The current snapshot has no verified byte count.'}
  const checks=gates.flatMap(g=>g.checks||[]),passed=checks.filter(c=>c.passed).length;
- $('check-count').textContent=checks.length?passed+' / '+checks.length+' individual checks passed across '+gates.length+' subsystems \u00b7 '+percent(passed,checks.length):'';
+ $('check-count').textContent=passed+' of '+checks.length+' release checks passed. '+verified+' of '+gates.length+' areas signed off.';
+ const missions=d.coverage?.campaign?.done;
+ $('plain-play').textContent=(d.playerSummary?.play||'Current native preview coverage is in the engineering details.')+(Number.isInteger(missions)?' Native missions completed: '+missions+'.':'');
+ $('plain-fps').textContent=d.playerSummary?.performance||'No native campaign FPS comparison has been verified.';
+ $('plain-now').textContent=d.activity;
  showHighlights(d.coverage);showSubsystems(d);showBreakdown(d);
  showCoverage(d);
  $('task').textContent=d.task;$('activity').textContent=d.activity;$('count').textContent=n+' / '+d.steps.length+' milestones';
