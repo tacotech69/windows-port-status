@@ -15,7 +15,7 @@
 <section id="breakdown" aria-labelledby="breakdown-title">
 <h2 id="breakdown-title">How much has moved to Windows?</h2>
 <p class="sub">Each percentage uses the unit named in its row. The total number of functions in the game is still unknown.</p>
-<label class="inventory-filter" for="breakdown-view">Measure <select id="breakdown-view"><option value="summary">Port overview</option><option value="subsystem">One subsystem in detail</option><option value="native">Native translation and content</option><option value="checks">Checks in each release area</option><option value="shaders">Shader conversion and matching</option><option value="object">Materials on one object</option><option value="material">Objects using one material</option></select></label>
+<label class="inventory-filter" for="breakdown-view">Measure <select id="breakdown-view"><option value="summary">Port overview</option><option value="subsystem">One subsystem in detail</option><option value="native">Native translation and content</option><option value="maps">Native geometry by map</option><option value="bridge">Bridge geometry by object</option><option value="placements">Object placements by map</option><option value="checks">Checks in each release area</option><option value="shaders">Shader conversion and matching</option><option value="object">Materials on one object</option><option value="material">Objects using one material</option></select></label>
 <div id="detail-filter" hidden><label class="inventory-filter" for="breakdown-item"><span id="detail-label"></span> <select id="breakdown-item"></select></label></div>
 <label class="inventory-filter"><input type="checkbox" id="unfinished-only"> Show only unfinished work and unknown totals</label>
 <div style="overflow-x:auto"><table class="translation-table"><thead><tr><th scope="col">Area and scope</th><th scope="col">Verified / total</th><th scope="col">Left</th><th scope="col">Verified %</th></tr></thead><tbody id="breakdown-rows"></tbody></table></div>
@@ -109,6 +109,7 @@ function showBreakdown(d){
     const complete=items.filter(m=>m.done===m.total).length,partial=items.filter(m=>m.done>0&&m.done<m.total).length;
     rows.push({label:label+' fully drawn',done:complete,total:items.length,scope:partial+' partially drawn · '+(items.length-complete-partial)+' awaiting their first draw across '+c.maps+' surveyed maps.'})
    }
+   section('Installed native geometry across surveyed maps',c.mapGeometry||[]);
    section('Installed native content',rows)
   }
   if(summary||view==='native'){
@@ -116,6 +117,9 @@ function showBreakdown(d){
    section('Installed district preview · '+c.maps+' surveyed maps',c.metrics||[]);
    if(c.campaign)section('Standalone campaign',[{...c.campaign,scope:'Missions completed in standalone Windows gameplay.'}])
   }
+  if(view==='maps')section('Installed native geometry',c.mapGeometry||[]);
+  if(view==='bridge')section('Geometry batches drawn on the bridge map',(c.bridgeModels||[]).map(m=>({...m,scope:'Installed Windows preview'})));
+  if(view==='placements')section('Represented placements on additional surveyed maps',c.mapPlacements||[]);
   if(summary||view==='checks')section('Release checks by subsystem',releaseRows(d));
   if(view==='shaders')section('Shader conversion and matching',c.translation||[])
  }
