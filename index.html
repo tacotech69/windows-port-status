@@ -18,6 +18,7 @@
 <h2 id="overall">Native translation of the main game executable</h2>
 <strong id="portpct" class="overall-number">Loading</strong>
 <p id="portcount" class="sub"></p>
+<p id="portgain" class="sub" hidden></p>
 <div id="portbar" class="scale" role="progressbar" aria-label="Verified native translation by original executable bytes" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
 <p>We count the size of each original routine once a Windows implementation matches it in tests. Game scripts, shaders and separate libraries are outside this count.</p>
 </section>
@@ -342,6 +343,12 @@ function show(d){
  if(code && code.executableBytes>0){
   const pct=100*code.verifiedBytes/code.executableBytes, formatted=pct.toLocaleString('en-US',{maximumSignificantDigits:4});
   $('portpct').textContent=formatted+'%';
+  const gain=code.lastRun;
+  $('portgain').hidden=!gain;
+  if(gain){
+   const signed=new Intl.NumberFormat('en-US',{signDisplay:'always'});
+   $('portgain').textContent='Latest translation run: '+signed.format(gain.routines)+' whole functions and '+signed.format(gain.bytes)+' unique original bytes.';
+  }
   $('portcount').textContent=code.verifiedBytes.toLocaleString('en-US')+' of '+code.executableBytes.toLocaleString('en-US')+' original executable bytes verified across '+code.verifiedRoutines+' routines.';
   $('portfill').style.width=pct+'%';$('portbar').setAttribute('aria-valuenow',String(pct));
   $('portbar').setAttribute('aria-valuetext',formatted+' percent of main executable bytes verified');
