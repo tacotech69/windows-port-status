@@ -13,11 +13,12 @@
 #subsystems{scroll-margin-top:1rem}.subsystem-table{width:100%;border-collapse:collapse}.subsystem-table th,.subsystem-table td{text-align:left;vertical-align:top}.subsystem-table tbody th{font-weight:600}.subsystem-table small{display:block;color:var(--muted)}.subsystem-table .track-line{max-width:8rem;margin:.35rem 0}.subsystem-table a{color:var(--aqua)}@media(max-width:620px){.subsystem-table{font-size:.86rem}.subsystem-table td,.subsystem-table th{padding:.5rem .2rem}}
 </style></head><body><main>
 <header><h1><em>GTA VI</em> · Windows port</h1><span id="connection" class="pill quiet" role="status">Loading status</span></header>
-<section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#native-scorecard">See completed and remaining work</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a> &nbsp;&middot;&nbsp; <a href="#native-code">See native code translation</a></section>
+<section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#subsystems">Compare progress by subsystem</a> &nbsp;&middot;&nbsp; <a href="#native-scorecard">See completed and remaining work</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a> &nbsp;&middot;&nbsp; <a href="#native-code">See native code translation</a></section>
 <section id="subsystems" aria-labelledby="subsystem-title">
 <h2 id="subsystem-title">Windows progress by subsystem</h2>
-<p class="sub">Select a subsystem to see all its measurements. Each implementation percentage covers the units named in its row.</p>
-<table class="subsystem-table"><thead><tr><th scope="col">Subsystem</th><th scope="col">Native implementation</th><th scope="col">Release checks passed</th></tr></thead><tbody id="subsystem-summary"></tbody></table>
+<label id="native-functions" class="inventory-filter" for="subsystem-measure">Show <select id="subsystem-measure"><option value="work">Measured Windows work</option><option value="code">Native code translation</option></select></label>
+<p class="sub" id="subsystem-scope"></p>
+<table class="subsystem-table"><thead><tr><th scope="col">Subsystem</th><th scope="col" id="subsystem-unit">Measured Windows work</th><th scope="col">Release checks passed</th></tr></thead><tbody id="subsystem-summary"></tbody></table>
 </section>
 <section id="breakdown" aria-labelledby="breakdown-title">
 <h2 id="breakdown-title"><span id="native-scorecard">How much has moved to Windows?</span></h2>
@@ -34,7 +35,7 @@
 <label class="inventory-filter" for="inventory-area">Show <select id="inventory-area"><option value="all">All areas</option><option value="code">Native code translation</option><option value="translation">Shader conversion and matching</option><option value="preview">Installed district preview</option><option value="objects">District objects</option><option value="families">Material families</option><option value="renderer">Renderer and streaming tests</option><option value="release">Release checks and campaign</option></select></label>
 <table class="translation-table"><thead><tr><th scope="col">Work measured</th><th scope="col">Verified / total</th><th scope="col">Remaining</th><th scope="col">Verified %</th></tr></thead><tbody id="translation-rows"></tbody></table></section>
 <section id="native-coverage" aria-labelledby="coverage-heading"><h2 id="coverage-heading">Native Windows coverage</h2><p class="sub" id="coverage-scope">Loading the verified scene inventory.</p><div class="coverage-grid" id="coverage-metrics"></div><details id="material-coverage"><summary>Geometry coverage for all surveyed material families</summary><p class="sub">Each row counts geometry batches drawn by the installed Windows preview across the two surveyed maps.</p><table class="translation-table"><thead><tr><th scope="col">Material family</th><th scope="col">Drawn / total</th><th scope="col">Remaining</th><th scope="col">Drawn %</th></tr></thead><tbody id="material-rows"></tbody></table></details><p id="campaign-count"></p><p class="coverage-note">The total number of code units in the full game has not been inventoried. A whole-game translation percentage is unknown.</p></section>
-<section id="subsystems" aria-labelledby="subsystem-heading"><h2 id="subsystem-heading">Native progress by subsystem</h2><p class="sub">Each row counts verified acceptance checks. Expand it for the checklist. Measured work, where available, uses its own inventory.</p><div id="criteria"></div></section>
+<section id="release-checklists" aria-labelledby="subsystem-heading"><h2 id="subsystem-heading">Native progress by subsystem</h2><p class="sub">Each row counts verified acceptance checks. Expand it for the checklist. Measured work, where available, uses its own inventory.</p><div id="criteria"></div></section>
 <section aria-labelledby="perf"><h2 id="perf">Moving waterfront</h2><p id="caption" class="sub"></p><div class="metrics"><div class="metric"><b id="rendered">—</b><span>Rendered FPS</span></div><div class="metric"><b id="desktop">—</b><span>Desktop updates/s</span></div><div class="metric"><b id="p95">—</b><span>p95 frame time · ms</span></div></div><p id="decision"></p></section>
 <section><h2>Test record</h2><table><thead><tr><th scope="col">Condition</th><th scope="col">Rendered FPS</th><th scope="col">Updates/s</th><th scope="col">p95 ms</th></tr></thead><tbody id="history"></tbody></table></section>
 <section aria-labelledby="work-log"><h2 id="work-log">Work by turn</h2><div id="turns"><p class="sub">Loading recorded outcomes</p></div></section>
@@ -89,28 +90,52 @@ function showHighlights(c){
  ].filter(Boolean);
  $('at-a-glance').replaceChildren(...rows.map(progressCard))
 }
+function subsystemMetric(units,m){
+ units.append(cell('span',m.label));
+ if(Number.isInteger(m.done)&&m.total>0){
+  units.append(cell('small',m.done.toLocaleString()+' / '+m.total.toLocaleString()),trackLine(m.done,m.total),cell('small',percent(m.done,m.total)+' · '+(m.total-m.done).toLocaleString()+' left'))
+ }else{
+  units.append(cell('small',(Number.isInteger(m.done)?m.done.toLocaleString():'Unknown')+' / unknown · inventory pending'))
+ }
+}
 function showSubsystems(d){
  const c=d.coverage||{}, geometry=c.mapGeometry?.find(m=>m.label==='Unique geometry batches across the broader map survey');
- const featured={'Standalone native execution':c.nativeCode?.[0],'Renderer correctness':geometry,'Full campaign':c.campaign};
+ const featured={'Renderer correctness':geometry,'Full campaign':c.campaign};
+ const code=$('subsystem-measure').value==='code',functions=c.nativeCode||[];
+ $('subsystem-unit').textContent=code?'Verified native functions':'Measured Windows work';
+ $('subsystem-scope').textContent=code?'A percentage covers only the named function inventory. The number of functions in the full game is unknown.':'Each fraction covers the named workload. Select a subsystem for its full checklist and measurements.';
  const rows=d.port.map(gate=>{
   const row=cell('tr',''),title=cell('th',''),link=cell('a',gate.area);
   title.scope='row';link.href='#breakdown';link.addEventListener('click',()=>{
    breakdownPicker.value='subsystem';$('unfinished-only').checked=false;showBreakdown(current);
    $('breakdown-item').value=gate.area;showBreakdown(current)
   });title.append(link);
-  const m=featured[gate.area]||gate.inventory?.[0],units=cell('td','');
-  if(m){
-   units.append(cell('span',m.label),cell('small',(m.done?.toLocaleString()??'—')+' / '+(m.total?.toLocaleString()??'unknown')));
-   if(Number.isInteger(m.done)&&m.total>0)units.append(trackLine(m.done,m.total),cell('small',percent(m.done,m.total)+' · '+(m.total-m.done).toLocaleString()+' left'));
-   else units.append(cell('small','Percentage pending inventory'))
-  }else units.append(cell('small','Inventory pending'));
+  const units=cell('td','');
+  const metrics=code?functions.filter(m=>m.subsystem===gate.area):[featured[gate.area]||gate.inventory?.[0]].filter(Boolean);
+  if(metrics.length)for(const metric of metrics)subsystemMetric(units,metric);
+  else units.append(cell('small',code?'Function inventory pending':'Implementation inventory pending'));
   const checks=gate.checks||[],passed=checks.filter(item=>item.passed).length,release=cell('td','');
   if(checks.length)release.append(cell('span',passed+' / '+checks.length),trackLine(passed,checks.length),cell('small',percent(passed,checks.length)+' · '+(checks.length-passed)+' left'));
   else release.append(cell('small','Checks pending'));
+  const next=checks.find(check=>!check.passed);
+  if(next)release.append(cell('small','Next · '+next.label));
   row.append(title,units,release);return row
  });
  $('subsystem-summary').replaceChildren(...rows)
 }
+function selectSubsystemMeasure(){
+ const hash=location.hash;
+ if(hash==='#native-functions'||hash==='#subsystems'){
+  $('subsystem-measure').value=hash==='#native-functions'?'code':'work';
+  if(current)showSubsystems(current)
+ }
+}
+$('subsystem-measure').addEventListener('change',()=>{
+ history.replaceState(null,'',$('subsystem-measure').value==='code'?'#native-functions':'#subsystems');
+ if(current)showSubsystems(current)
+});
+window.addEventListener('hashchange',selectSubsystemMeasure);
+selectSubsystemMeasure();
 function showBreakdown(d){
  const c=d.coverage||{}, view=$('breakdown-view').value;
  const body=$('breakdown-rows'), sections=document.createDocumentFragment();
