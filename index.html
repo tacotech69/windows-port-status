@@ -15,8 +15,9 @@
 <section id="breakdown" aria-labelledby="breakdown-title">
 <h2 id="breakdown-title">How much has moved to Windows?</h2>
 <p class="sub">Each percentage uses the unit named in its row. The total number of functions in the game is still unknown.</p>
-<label class="inventory-filter" for="breakdown-view">Measure <select id="breakdown-view"><option value="summary">Port overview</option><option value="native">Native translation and content</option><option value="checks">Checks in each release area</option><option value="shaders">Shader conversion and matching</option><option value="object">Materials on one object</option><option value="material">Objects using one material</option></select></label>
+<label class="inventory-filter" for="breakdown-view">Measure <select id="breakdown-view"><option value="summary">Port overview</option><option value="subsystem">One subsystem in detail</option><option value="native">Native translation and content</option><option value="checks">Checks in each release area</option><option value="shaders">Shader conversion and matching</option><option value="object">Materials on one object</option><option value="material">Objects using one material</option></select></label>
 <div id="detail-filter" hidden><label class="inventory-filter" for="breakdown-item"><span id="detail-label"></span> <select id="breakdown-item"></select></label></div>
+<label class="inventory-filter"><input type="checkbox" id="unfinished-only"> Show only unfinished work and unknown totals</label>
 <div style="overflow-x:auto"><table class="translation-table"><thead><tr><th scope="col">Area and scope</th><th scope="col">Verified / total</th><th scope="col">Left</th><th scope="col">Verified %</th></tr></thead><tbody id="breakdown-rows"></tbody></table></div>
 </section>
 <section class="task" aria-labelledby="task"><div class="k">Current work</div><h2 id="task">Waiting for a status record</h2><div class="spread"><span id="activity" aria-live="polite"></span><strong id="count" class="count"></strong></div><div class="bar" id="bar" role="progressbar" aria-label="Verified task milestones" aria-valuemin="0"></div><ol id="steps"></ol></section>
@@ -45,7 +46,7 @@ function trackLine(done,total){
  const fill=cell('i','');fill.style.width=(100*done/total)+'%';track.append(fill);return track
 }
 function inventoryRow(m){
- const row=cell('tr',''),label=cell('th',m.label);label.scope='row';label.append(cell('small',m.scope));
+ const row=cell('tr',''),label=cell('th',m.label);label.scope='row';if(m.scope)label.append(cell('small',m.scope));
    const fmt=n=>Number.isInteger(n)?n.toLocaleString():'\u2014', known=Number.isInteger(m.done)&&Number.isInteger(m.total)&&m.total>0;
    const value=cell('td',fmt(m.done)+' / '+fmt(m.total)),ratio=cell('td','');
    const fraction=cell('span',known?percent(m.done,m.total):'Pending inventory');fraction.className='fraction';ratio.append(fraction);
@@ -62,15 +63,17 @@ function showBreakdown(d){
  const c=d.coverage||{}, view=$('breakdown-view').value;
  const body=$('breakdown-rows'), sections=document.createDocumentFragment();
  function section(title,items){
+  if($('unfinished-only').checked)items=items.filter(m=>!Number.isInteger(m.total)||m.done!==m.total);
+  if(!items.length)return;
   const heading=cell('th',title);heading.colSpan=4;heading.scope='colgroup';heading.className='inventory-heading';
   const row=cell('tr','');row.append(heading);sections.append(row,...items.map(inventoryRow))
  }
- const detail=view==='object'||view==='material';
+ const detail=['object','material','subsystem'].includes(view);
  $('detail-filter').hidden=!detail;
  if(detail){
-  const objects=view==='object', selector=$('breakdown-item'), previous=selector.value;
-  const options=[...(objects?c.objects||[]:c.materials||[])].sort((a,b)=>a.label.localeCompare(b.label));
-  $('detail-label').textContent=objects?'Object':'Material';
+  const subsystem=view==='subsystem',objects=view==='object', selector=$('breakdown-item'), previous=selector.value;
+  const options=subsystem?releaseRows(d):[...(objects?c.objects||[]:c.materials||[])].sort((a,b)=>a.label.localeCompare(b.label));
+  $('detail-label').textContent=subsystem?'Subsystem':objects?'Object':'Material';
   const names=options.map(x=>x.label);
   if(selector.dataset.view!==view||JSON.stringify(names)!==selector.dataset.names){
    selector.replaceChildren(...names.map(name=>new Option(name,name)));
@@ -78,7 +81,16 @@ function showBreakdown(d){
    selector.dataset.view=view;selector.dataset.names=JSON.stringify(names)
   }
   const item=options.find(x=>x.label===selector.value);
-  if(item){
+  if(subsystem&&item){
+   const gate=d.port.find(g=>g.area===item.label);
+   section('Release checks',[item]);
+   const measured=[...(gate.inventory||[])];
+   if(gate.area==='Renderer correctness')measured.push(...(c.metrics||[]).filter(m=>!measured.some(r=>r.label===m.label)).map(m=>({...m,scope:c.maps+' surveyed district maps'})));
+   if(gate.area==='Standalone native execution')measured.push(...(c.nativeCode||[]));
+   section('Measured work',measured);
+   if(!measured.length)section('Implementation coverage',[{label:'Native implementation inventory',scope:gate.area,done:null,total:null}]);
+   section('Individual release checks',gate.checks.map(check=>({label:check.label,done:Number(check.passed),total:1,scope:'Verified checks'})));
+  }else if(item){
    const matches=(c.objectMaterials||[]).filter(pair=>pair[view]===item.label);
    section('Installed district preview · '+c.maps+' surveyed maps',[
     {...item,scope:'All surveyed geometry batches for this '+view+'.'}
@@ -90,6 +102,15 @@ function showBreakdown(d){
   }
  }else{
   const summary=view==='summary';
+  if(summary){
+   const rows=[];
+   for(const [label,items] of [['Models',c.objects],['Material families',c.materials]]){
+    if(!items?.length)continue;
+    const complete=items.filter(m=>m.done===m.total).length,partial=items.filter(m=>m.done>0&&m.done<m.total).length;
+    rows.push({label:label+' fully drawn',done:complete,total:items.length,scope:partial+' partially drawn · '+(items.length-complete-partial)+' awaiting their first draw across '+c.maps+' surveyed maps.'})
+   }
+   section('Installed native content',rows)
+  }
   if(summary||view==='native'){
    section('Functions verified on Windows',c.nativeCode||[]);
    section('Installed district preview · '+c.maps+' surveyed maps',c.metrics||[]);
@@ -98,10 +119,14 @@ function showBreakdown(d){
   if(summary||view==='checks')section('Release checks by subsystem',releaseRows(d));
   if(view==='shaders')section('Shader conversion and matching',c.translation||[])
  }
+ if(!sections.childElementCount){
+  const row=cell('tr',''),message=cell('td','No matching work in this view.');message.colSpan=4;row.append(message);sections.append(row)
+ }
  body.replaceChildren(sections)
 }
 $('breakdown-view').addEventListener('change',()=>{if(current)showBreakdown(current)});
 $('breakdown-item').addEventListener('change',()=>{if(current)showBreakdown(current)});
+$('unfinished-only').addEventListener('change',()=>{if(current)showBreakdown(current)});
 function showInventory(d){
  const c=d.coverage||{}, selected=$('inventory-area').value;
  const rows=$('translation-rows'), contents=document.createDocumentFragment();
