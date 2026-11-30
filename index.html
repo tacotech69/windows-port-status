@@ -15,7 +15,7 @@
 <section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#native-scorecard">See completed and remaining work</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a> &nbsp;&middot;&nbsp; <a href="#native-code">See native code translation</a></section>
 <section id="breakdown" aria-labelledby="breakdown-title">
 <h2 id="breakdown-title"><span id="native-scorecard">How much has moved to Windows?</span></h2>
-<p class="sub">Each percentage uses the unit named in its row. The total number of functions in the game is still unknown.</p>
+<p class="sub">Each row shows a verified count, the surveyed total and how much is left. The total number of functions in the game is still unknown. <a href="#per-area" id="per-area">Compare every subsystem</a></p>
 <div class="coverage-grid" id="at-a-glance" aria-label="Measured Windows port progress"></div>
 <label class="inventory-filter" for="breakdown-view">Measure <select id="breakdown-view"><option value="scorecard">Whole-port scorecard</option><option value="summary">Port inventory details</option><option value="subsystem">One subsystem in detail</option><option value="native">Native translation and content</option><option value="maps">Native geometry by map</option><option value="survey-materials">Geometry by material across the broader survey</option><option value="map-materials">Geometry by material across three maps</option><option value="bridge">Bridge geometry by object</option><option value="placements">Object placements by map</option><option value="checks">Checks in each release area</option><option value="shaders">Shader conversion and matching</option><option value="object">Materials on one object</option><option value="material">Objects using one material</option></select></label>
 <div id="detail-filter" hidden><label class="inventory-filter" for="breakdown-item"><span id="detail-label"></span> <select id="breakdown-item"></select></label></div>
@@ -125,6 +125,16 @@ function showBreakdown(d){
    else section('Detailed inventory pending',[])
   }
  }else{
+  if(view==='areas'){
+   for(const item of releaseRows(d)){
+    const gate=d.port.find(g=>g.area===item.label);
+    const rows=[{...item,label:'Release checks passed'},...(gate.inventory||[])];
+    if(gate.area==='Standalone native execution')rows.push(...(c.nativeCode||[]));
+    if(gate.area==='Renderer correctness')rows.push(...(c.fourLayerProgress||[]));
+    if(rows.length===1)rows.push({label:'Native implementation units',done:null,total:null,scope:'The implementation inventory for this subsystem is pending.'});
+    section(gate.area,rows)
+   }
+  }
   if(view==='scorecard'){
    section('Native Windows code by function',c.nativeCode||[]);
    section('Installed world geometry',(c.mapGeometry||[]).filter(m=>[
@@ -132,6 +142,7 @@ function showBreakdown(d){
     'Surveyed maps with at least one installed geometry batch','Placements with installed geometry across the broader survey'
    ].includes(m.label)));
    section('Cable rendering on Windows',c.cableProgress||[]);
+   section('Four-layer world materials on Windows',c.fourLayerProgress||[]);
    section('Standalone campaign missions',c.campaign?[c.campaign]:[]);
    section('Compatibility shader conversion',(c.translation||[]).filter(m=>m.label==='Shaders converted to Windows bytecode'));
    section('Standalone release checks by subsystem',releaseRows(d))
@@ -167,6 +178,14 @@ function showBreakdown(d){
  }
  body.replaceChildren(sections)
 }
+const breakdownPicker=$('breakdown-view');
+breakdownPicker.add(new Option('Compare all subsystems','areas'),1);
+function openAreaComparison(){
+ breakdownPicker.value='areas';$('unfinished-only').checked=false;if(current)showBreakdown(current)
+}
+$('per-area').addEventListener('click',openAreaComparison);
+window.addEventListener('hashchange',()=>{if(location.hash==='#per-area')openAreaComparison()});
+if(location.hash==='#per-area')openAreaComparison();
 document.querySelector('a[href="#native-scorecard"]').addEventListener('click',()=>{
  $('breakdown-view').value='scorecard';$('unfinished-only').checked=false;if(current)showBreakdown(current)
 });
