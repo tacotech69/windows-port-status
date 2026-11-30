@@ -20,6 +20,7 @@
 <p id="portcount" class="sub"></p>
 <p id="portgain" class="sub" hidden></p>
 <div id="portbar" class="scale" role="progressbar" aria-label="Verified native translation by original executable bytes" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
+<p id="target-progress" class="sub" hidden></p>
 <p id="object-progress" class="sub" hidden></p>
 <p>We count the size of each original routine once a Windows implementation matches it in tests. Game scripts, shaders and separate libraries are outside this count.</p>
 </section>
@@ -344,6 +345,13 @@ function show(d){
  if(code && code.executableBytes>0){
   const pct=100*code.verifiedBytes/code.executableBytes, formatted=pct.toLocaleString('en-US',{maximumSignificantDigits:4});
   $('portpct').textContent=formatted+'%';
+  const milestone=code.milestone;
+  $('target-progress').hidden=!milestone;
+  if(milestone){
+   const earned=Math.max(0,code.verifiedBytes-milestone.fromBytes);
+   const needed=milestone.targetBytes-milestone.fromBytes;
+   $('target-progress').textContent='25-point goal: '+earned.toLocaleString('en-US')+' of '+needed.toLocaleString('en-US')+' additional original bytes behavior-verified. '+Math.max(0,needed-earned).toLocaleString('en-US')+' bytes remain.';
+  }
   const objects=d.windowsObjects;
   $('object-progress').hidden=!objects;
   if(objects){
