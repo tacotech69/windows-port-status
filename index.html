@@ -10,9 +10,15 @@
 #translation{scroll-margin-top:1rem}.translation-table th,.translation-table td{vertical-align:top}.translation-table th:first-child{width:54%}.translation-table tbody th{font-weight:600;font-size:1rem;color:var(--ink)}.translation-table tbody small{display:block;font-size:.88rem;font-weight:400}.translation-table td:last-child{color:var(--aqua)}.translation-table td{white-space:nowrap}.coverage-item .remaining{font-size:.88rem}.coverage-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}@media(max-width:620px){.translation-table th,.translation-table td{padding:8px 3px}.translation-table th:first-child{width:43%}.translation-table td{white-space:normal}.translation-table tbody th{font-size:.94rem}}
 .inventory-filter{display:flex;gap:.7rem;align-items:center;margin-top:1rem}.inventory-filter select{font:inherit;color:var(--ink);background:#291b34;border:1px solid #85678a;border-radius:5px;padding:.35rem .55rem;max-width:100%}.translation-table .inventory-heading{text-align:left;width:auto;color:var(--pink);padding-top:1.2rem}.translation-table .fraction{display:block}.translation-table .fraction+.track-line{margin:.4rem 0 .1rem auto;width:4rem;max-width:100%}
 .inventory-filter select{min-width:0;flex-shrink:1}
+#subsystems{scroll-margin-top:1rem}.subsystem-table{width:100%;border-collapse:collapse}.subsystem-table th,.subsystem-table td{text-align:left;vertical-align:top}.subsystem-table tbody th{font-weight:600}.subsystem-table small{display:block;color:var(--muted)}.subsystem-table .track-line{max-width:8rem;margin:.35rem 0}.subsystem-table a{color:var(--aqua)}@media(max-width:620px){.subsystem-table{font-size:.86rem}.subsystem-table td,.subsystem-table th{padding:.5rem .2rem}}
 </style></head><body><main>
 <header><h1><em>GTA VI</em> · Windows port</h1><span id="connection" class="pill quiet" role="status">Loading status</span></header>
 <section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#native-scorecard">See completed and remaining work</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a> &nbsp;&middot;&nbsp; <a href="#native-code">See native code translation</a></section>
+<section id="subsystems" aria-labelledby="subsystem-title">
+<h2 id="subsystem-title">Windows progress by subsystem</h2>
+<p class="sub">Select a subsystem to see all its measurements. Each implementation percentage covers the units named in its row.</p>
+<table class="subsystem-table"><thead><tr><th scope="col">Subsystem</th><th scope="col">Native implementation</th><th scope="col">Release checks passed</th></tr></thead><tbody id="subsystem-summary"></tbody></table>
+</section>
 <section id="breakdown" aria-labelledby="breakdown-title">
 <h2 id="breakdown-title"><span id="native-scorecard">How much has moved to Windows?</span></h2>
 <p class="sub">Each row shows a verified count, the surveyed total and how much is left. The total number of functions in the game is still unknown. <a href="#per-area" id="per-area">Compare every subsystem</a></p>
@@ -83,6 +89,28 @@ function showHighlights(c){
  ].filter(Boolean);
  $('at-a-glance').replaceChildren(...rows.map(progressCard))
 }
+function showSubsystems(d){
+ const c=d.coverage||{}, geometry=c.mapGeometry?.find(m=>m.label==='Unique geometry batches across the broader map survey');
+ const featured={'Standalone native execution':c.nativeCode?.[0],'Renderer correctness':geometry,'Full campaign':c.campaign};
+ const rows=d.port.map(gate=>{
+  const row=cell('tr',''),title=cell('th',''),link=cell('a',gate.area);
+  title.scope='row';link.href='#breakdown';link.addEventListener('click',()=>{
+   breakdownPicker.value='subsystem';$('unfinished-only').checked=false;showBreakdown(current);
+   $('breakdown-item').value=gate.area;showBreakdown(current)
+  });title.append(link);
+  const m=featured[gate.area]||gate.inventory?.[0],units=cell('td','');
+  if(m){
+   units.append(cell('span',m.label),cell('small',(m.done?.toLocaleString()??'—')+' / '+(m.total?.toLocaleString()??'unknown')));
+   if(Number.isInteger(m.done)&&m.total>0)units.append(trackLine(m.done,m.total),cell('small',percent(m.done,m.total)+' · '+(m.total-m.done).toLocaleString()+' left'));
+   else units.append(cell('small','Percentage pending inventory'))
+  }else units.append(cell('small','Inventory pending'));
+  const checks=gate.checks||[],passed=checks.filter(item=>item.passed).length,release=cell('td','');
+  if(checks.length)release.append(cell('span',passed+' / '+checks.length),trackLine(passed,checks.length),cell('small',percent(passed,checks.length)+' · '+(checks.length-passed)+' left'));
+  else release.append(cell('small','Checks pending'));
+  row.append(title,units,release);return row
+ });
+ $('subsystem-summary').replaceChildren(...rows)
+}
 function showBreakdown(d){
  const c=d.coverage||{}, view=$('breakdown-view').value;
  const body=$('breakdown-rows'), sections=document.createDocumentFragment();
@@ -111,6 +139,7 @@ function showBreakdown(d){
    const measured=[...(gate.inventory||[])];
    if(gate.area==='Renderer correctness')measured.push(...(c.metrics||[]).filter(m=>!measured.some(r=>r.label===m.label)).map(m=>({...m,scope:c.maps+' surveyed district maps'})));
    if(gate.area==='Standalone native execution')measured.push(...(c.nativeCode||[]));
+   if(gate.area==='Renderer correctness')measured.push(...(c.mapGeometry||[]),...(c.cableProgress||[]),...(c.fourLayerProgress||[]));
    section('Measured work',measured);
    if(!measured.length)section('Implementation coverage',[{label:'Native implementation inventory',scope:gate.area,done:null,total:null}]);
    section('Individual release checks',gate.checks.map(check=>({label:check.label,done:Number(check.passed),total:1,scope:'Verified checks'})));
@@ -270,7 +299,7 @@ function show(d){
  $('portbar').setAttribute('aria-valuetext',pct+' percent, '+verified+' of '+gates.length+' criteria verified');
  const checks=gates.flatMap(g=>g.checks||[]),passed=checks.filter(c=>c.passed).length;
  $('check-count').textContent=checks.length?passed+' / '+checks.length+' individual checks passed across '+gates.length+' subsystems \u00b7 '+percent(passed,checks.length):'';
- showHighlights(d.coverage);showBreakdown(d);
+ showHighlights(d.coverage);showSubsystems(d);showBreakdown(d);
  showCoverage(d);
  $('task').textContent=d.task;$('activity').textContent=d.activity;$('count').textContent=n+' / '+d.steps.length+' milestones';
  $('bar').setAttribute('aria-valuenow',n);$('bar').setAttribute('aria-valuemax',d.steps.length);
