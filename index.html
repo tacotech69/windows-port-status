@@ -12,12 +12,12 @@
 .inventory-filter select{min-width:0;flex-shrink:1}
 </style></head><body><main>
 <header><h1><em>GTA VI</em> · Windows port</h1><span id="connection" class="pill quiet" role="status">Loading status</span></header>
-<section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#subsystems">View progress by subsystem</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a> &nbsp;&middot;&nbsp; <a href="#native-code">See native code translation</a></section>
+<section id="overall-section" aria-labelledby="overall"><div class="spread"><div><h2 id="overall">Standalone Windows port progress</h2><span id="portcount" class="sub"></span></div><strong id="portpct" class="overall-number">—</strong></div><div id="portbar" class="scale" role="progressbar" aria-label="Percentage of whole-port acceptance criteria verified" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div><p class="sub">Each criterion counts once after it passes on the standalone native build. The earlier compatibility player passed 5 of its 13 criteria. Work per criterion varies.</p><p id="check-count" class="sub"></p><a href="#native-scorecard">See completed and remaining work</a> &nbsp;&middot;&nbsp; <a href="#translation">View the port inventory</a> &nbsp;&middot;&nbsp; <a href="#native-code">See native code translation</a></section>
 <section id="breakdown" aria-labelledby="breakdown-title">
-<h2 id="breakdown-title">How much has moved to Windows?</h2>
+<h2 id="breakdown-title"><span id="native-scorecard">How much has moved to Windows?</span></h2>
 <p class="sub">Each percentage uses the unit named in its row. The total number of functions in the game is still unknown.</p>
 <div class="coverage-grid" id="at-a-glance" aria-label="Measured Windows port progress"></div>
-<label class="inventory-filter" for="breakdown-view">Measure <select id="breakdown-view"><option value="summary">Port overview</option><option value="subsystem">One subsystem in detail</option><option value="native">Native translation and content</option><option value="maps">Native geometry by map</option><option value="survey-materials">Geometry by material across the broader survey</option><option value="map-materials">Geometry by material across three maps</option><option value="bridge">Bridge geometry by object</option><option value="placements">Object placements by map</option><option value="checks">Checks in each release area</option><option value="shaders">Shader conversion and matching</option><option value="object">Materials on one object</option><option value="material">Objects using one material</option></select></label>
+<label class="inventory-filter" for="breakdown-view">Measure <select id="breakdown-view"><option value="scorecard">Whole-port scorecard</option><option value="summary">Port inventory details</option><option value="subsystem">One subsystem in detail</option><option value="native">Native translation and content</option><option value="maps">Native geometry by map</option><option value="survey-materials">Geometry by material across the broader survey</option><option value="map-materials">Geometry by material across three maps</option><option value="bridge">Bridge geometry by object</option><option value="placements">Object placements by map</option><option value="checks">Checks in each release area</option><option value="shaders">Shader conversion and matching</option><option value="object">Materials on one object</option><option value="material">Objects using one material</option></select></label>
 <div id="detail-filter" hidden><label class="inventory-filter" for="breakdown-item"><span id="detail-label"></span> <select id="breakdown-item"></select></label></div>
 <label class="inventory-filter"><input type="checkbox" id="unfinished-only"> Show only unfinished work and unknown totals</label>
 <div style="overflow-x:auto"><table class="translation-table"><thead><tr><th scope="col">Area and scope</th><th scope="col">Verified / total</th><th scope="col">Left</th><th scope="col">Verified %</th></tr></thead><tbody id="breakdown-rows"></tbody></table></div>
@@ -48,7 +48,7 @@ function trackLine(done,total){
  const fill=cell('i','');fill.style.width=(100*done/total)+'%';track.append(fill);return track
 }
 function inventoryRow(m){
- const row=cell('tr',''),label=cell('th',m.label);label.scope='row';if(m.scope)label.append(cell('small',m.scope));
+ const row=cell('tr',''),label=cell('th','');label.scope='row';label.append(cell('span',m.label));if(m.scope)label.append(cell('small',m.scope));
    const fmt=n=>Number.isInteger(n)?n.toLocaleString():'\u2014', known=Number.isInteger(m.done)&&Number.isInteger(m.total)&&m.total>0;
    const value=cell('td',fmt(m.done)+' / '+fmt(m.total)),ratio=cell('td','');
    const fraction=cell('span',known?percent(m.done,m.total):'Pending inventory');fraction.className='fraction';ratio.append(fraction);
@@ -125,6 +125,17 @@ function showBreakdown(d){
    else section('Detailed inventory pending',[])
   }
  }else{
+  if(view==='scorecard'){
+   section('Native Windows code by function',c.nativeCode||[]);
+   section('Installed world geometry',(c.mapGeometry||[]).filter(m=>[
+    'Unique geometry batches across the broader map survey','Source models with an installed geometry batch',
+    'Surveyed maps with at least one installed geometry batch','Placements with installed geometry across the broader survey'
+   ].includes(m.label)));
+   section('Cable rendering on Windows',c.cableProgress||[]);
+   section('Standalone campaign missions',c.campaign?[c.campaign]:[]);
+   section('Compatibility shader conversion',(c.translation||[]).filter(m=>m.label==='Shaders converted to Windows bytecode'));
+   section('Standalone release checks by subsystem',releaseRows(d))
+  }
   const summary=view==='summary';
   if(summary){
    const rows=[];
@@ -156,6 +167,9 @@ function showBreakdown(d){
  }
  body.replaceChildren(sections)
 }
+document.querySelector('a[href="#native-scorecard"]').addEventListener('click',()=>{
+ $('breakdown-view').value='scorecard';$('unfinished-only').checked=false;if(current)showBreakdown(current)
+});
 $('breakdown-view').addEventListener('change',()=>{if(current)showBreakdown(current)});
 $('breakdown-item').addEventListener('change',()=>{if(current)showBreakdown(current)});
 $('unfinished-only').addEventListener('change',()=>{if(current)showBreakdown(current)});
