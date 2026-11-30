@@ -65,7 +65,7 @@
 </details><footer><span id="asof">Awaiting measurements</span><span>Display target · 60 FPS</span></footer></main>
 <script>
 const $=id=>document.getElementById(id);
-let current=null, failed=false, received=0;
+let current=null, failed=false;
 function cell(tag,text){const el=document.createElement(tag);el.textContent=text;return el}
 function percent(done,total){
  const value=100*done/total;
@@ -418,14 +418,37 @@ function show(d){
  $('asof').textContent='Status checked '+new Date(d.checked).toLocaleString();connection();
 }
 function local(){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./snapshot.js?t='+Date.now();s.onload=()=>{s.remove();resolve(window.rendererSnapshot)};s.onerror=()=>{s.remove();reject(Error('Local snapshot unavailable'))};document.head.appendChild(s)})}
+let reading=false;
 async function refresh(){
- try{let d;if(location.hostname.endsWith('.github.io')){
- const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').filter(Boolean)[0];
- const url='https://api.github.com/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)+'/contents/status.json?ref=live&t='+Math.floor(Date.now()/70000);
- const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!res.ok)throw Error('Feed unavailable');
- const file=await res.json();d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))))
- }else{d=await local()}failed=false;show(d);received++}
- catch(e){failed=true;if(!received&&!current){try{show(await local())}catch{ $('connection').textContent='Feed unavailable' }}connection()}
+ if(reading||document.hidden)return;
+ reading=true;
+ try{
+  let data;
+  if(location.hostname.endsWith('.github.io')){
+   const owner=encodeURIComponent(location.hostname.split('.')[0]);
+   const repo=encodeURIComponent(location.pathname.split('/').filter(Boolean)[0]);
+   const bucket=Math.floor(Date.now()/15000);
+   const url='https://raw.githubusercontent.com/'+owner+'/'+repo+'/live/status.json?t='+bucket;
+   try{
+    const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(7000)});
+    if(!response.ok)throw Error('Live feed unavailable');
+    data=await response.json();
+    show(data);
+   }catch{
+    data=await local();
+    show(data);
+   }
+  }else{show(await local())}
+  failed=false;
+  connection();
+ }catch{
+  failed=true;
+  if(current)connection();else $('connection').textContent='Feed unavailable';
+ }finally{reading=false}
 }
-refresh();setInterval(refresh,location.hostname.endsWith('.github.io')?70000:15000);setInterval(connection,10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+window.addEventListener('pageshow',refresh);
+window.addEventListener('focus',refresh);
+window.addEventListener('online',refresh);
+refresh();setInterval(refresh,15000);setInterval(connection,10000);
 </script></body></html>
