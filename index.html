@@ -33,6 +33,7 @@
 <section aria-labelledby="cpu-detail-title">
 <h2 id="cpu-detail-title">Main executable and translation target</h2>
 <p id="main-progress"></p>
+<p class="sub">The denominator comes from executable sections in the supplied build. Those sections can include alignment padding and embedded data. The numerator counts the original size of complete functions that passed Windows comparison tests.</p>
 <p id="target-progress" class="sub" hidden></p>
 <p id="object-progress" class="sub" hidden></p>
 </section>
@@ -390,7 +391,7 @@ function show(d){
   if(gain){
    const signed=new Intl.NumberFormat('en-US',{signDisplay:'always'});
    const change=pkg?.executableBytes>0 ? ' ('+(100*gain.bytes/pkg.executableBytes).toLocaleString('en-US',{maximumFractionDigits:4,signDisplay:'always'})+' percentage points)' : '';
-   $('portgain').textContent='Latest verified gain'+change+' \u00b7 '+signed.format(gain.routines)+' whole functions and '+signed.format(gain.bytes)+' unique original bytes.';
+   $('portgain').textContent='Latest verified change'+change+' \u00b7 '+signed.format(gain.routines)+' whole functions and '+signed.format(gain.bytes)+' unique original bytes.';
   }
  }else{$('portpct').textContent='Awaiting inventory';$('portlabel').textContent='Packaged CPU code verified on Windows';$('portcount').textContent='The current snapshot has no verified byte count.'}
  const checks=gates.flatMap(g=>g.checks||[]),passed=checks.filter(c=>c.passed).length;
