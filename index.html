@@ -33,6 +33,7 @@
 <section aria-labelledby="cpu-detail-title">
 <h2 id="cpu-detail-title">Main executable and translation target</h2>
 <p id="main-progress"></p>
+<p id="runtime-matches" class="sub" hidden></p>
 <p class="sub">The denominator comes from executable sections in the supplied build. Those sections can include alignment padding and embedded data. The numerator counts the original size of complete functions that passed Windows comparison tests.</p>
 <p id="target-progress" class="sub" hidden></p>
 <p id="object-progress" class="sub" hidden></p>
@@ -352,6 +353,11 @@ function show(d){
   const mainPercent=100*code.verifiedBytes/code.executableBytes;
   $('main-progress').textContent=formatPercent(mainPercent)+' of the main executable converted. '+code.verifiedBytes.toLocaleString('en-US')+' of '+code.executableBytes.toLocaleString('en-US')+' original bytes verified.';
   const shaderScope=d.shaderSurvey;
+  if(d.nativeRuntimeMatches){
+   const m=d.nativeRuntimeMatches, line=$('runtime-matches');
+   line.textContent=m.modules.toLocaleString('en-US')+' existing Windows libraries matched '+m.bytes.toLocaleString('en-US')+' original executable bytes and loaded successfully. These bytes are tracked separately from newly verified game functions.';
+   line.hidden=false;
+  }
   $('scope-gap').textContent='The full inventory of scripts and shaders is still incomplete.';
   if(shaderScope && d.scriptSurvey && d.scriptSurvey.totalUnits===null){
    $('scope-gap').textContent='The total amount of script code is still unknown.';
