@@ -373,6 +373,9 @@ function show(d){
    $('script-counts').textContent='The build directory lists '+fmt(scripts.storyUnits)+' scripts in the story archive and '+fmt(scripts.totalUnits-scripts.storyUnits)+' in the base archive.';
    $('script-storage').textContent='Stored archive sizes are '+fmt(scripts.storyStoredBytes)+' bytes for story and '+fmt(scripts.baseStoredBytes)+' bytes for base, totaling '+fmt(scripts.storyStoredBytes+scripts.baseStoredBytes)+' bytes.';
    $('script-decoded').textContent='Decoded program bodies total '+fmt(scripts.decodedBodyBytes)+' bytes, including metadata. The bytecode-only size and the percentage translated to Windows remain unknown.';
+   if (scripts.comparedOpcodes !== undefined) {
+    $('script-decoded').textContent+=' Windows tests matched '+fmt(scripts.comparedOpcodes)+' of '+fmt(scripts.opcodeSlots)+' instruction slots. The standalone runner also supports '+fmt(scripts.vectorCommands)+' vector commands and '+fmt(scripts.clockCommands)+' clock commands.';
+   }
   }else{
    $('scope-gap').textContent='The total amount of script code is still unknown.';
   }
