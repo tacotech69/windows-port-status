@@ -18,7 +18,7 @@
 <h2 id="overall"><strong id="portpct" class="overall-number">Loading</strong> <span id="portlabel">Packaged CPU code verified on Windows</span></h2>
 <div id="portbar" class="scale" role="progressbar" aria-label="Share of packaged CPU code verified on Windows" aria-valuemin="0" aria-valuemax="100"><span id="portfill" style="width:0"></span></div><div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
 <p id="portcount" class="sub"></p>
-<p><strong>Whole-game completion is <span id="whole-game">unknown</span>.</strong> <span id="scope-gap">The full inventory of scripts and shaders is still incomplete.</span> <span id="whole-missions"></span></p>
+<p><strong>Whole-game completion is <span id="whole-game">unknown</span>.</strong> <span id="scope-gap">Script verification is tracked separately.</span> <span id="whole-missions"></span></p>
 <p class="sub">Each original byte counts once when its Windows implementation matches the original in tests, including tests in development builds.</p>
 <p id="portgain" class="sub" hidden></p>
 </section>
@@ -37,6 +37,12 @@
 <p class="sub">The denominator comes from executable sections in the supplied build. Those sections can include alignment padding and embedded data. The numerator counts the original size of complete functions that passed Windows comparison tests.</p>
 <p id="target-progress" class="sub" hidden></p>
 <p id="object-progress" class="sub" hidden></p>
+</section>
+<section id="script-detail" aria-labelledby="script-detail-title" hidden>
+<h2 id="script-detail-title">Compiled game scripts</h2>
+<p id="script-counts"></p>
+<p id="script-storage" class="sub"></p>
+<p id="script-decoded" class="sub"></p>
 </section>
 <section id="subsystems" aria-labelledby="subsystem-title">
 <h2 id="subsystem-title">Windows progress by subsystem</h2>
@@ -352,14 +358,22 @@ function show(d){
   const formatPercent=pct=>pct.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4})+'%';
   const mainPercent=100*code.verifiedBytes/code.executableBytes;
   $('main-progress').textContent=formatPercent(mainPercent)+' of the main executable converted. '+code.verifiedBytes.toLocaleString('en-US')+' of '+code.executableBytes.toLocaleString('en-US')+' original bytes verified.';
-  const shaderScope=d.shaderSurvey;
   if(d.nativeRuntimeMatches){
    const m=d.nativeRuntimeMatches, line=$('runtime-matches');
    line.textContent=m.modules.toLocaleString('en-US')+' existing Windows libraries matched '+m.bytes.toLocaleString('en-US')+' original executable bytes and loaded successfully. These bytes are tracked separately from newly verified game functions.';
    line.hidden=false;
   }
-  $('scope-gap').textContent='The full inventory of scripts and shaders is still incomplete.';
-  if(shaderScope && d.scriptSurvey && d.scriptSurvey.totalUnits===null){
+  const scripts=d.scriptSurvey;
+  const hasDirectory=Number.isInteger(scripts?.totalUnits) && scripts.totalUnits>0 && Number.isInteger(scripts.storyUnits);
+  $('script-detail').hidden=!hasDirectory;
+  if(hasDirectory){
+   const fmt=n=>n.toLocaleString('en-US');
+   const percent=(100*scripts.executed/scripts.totalUnits).toLocaleString('en-US',{maximumFractionDigits:2});
+   $('scope-gap').textContent='Of the '+fmt(scripts.totalUnits)+' compiled scripts, '+fmt(scripts.storyUnits)+' are in the story archive. We have confirmed '+fmt(scripts.executed)+' of '+fmt(scripts.totalUnits)+' ('+percent+'%) running in the standalone Windows player.';
+   $('script-counts').textContent='The build directory lists '+fmt(scripts.storyUnits)+' scripts in the story archive and '+fmt(scripts.totalUnits-scripts.storyUnits)+' in the base archive.';
+   $('script-storage').textContent='Stored archive sizes are '+fmt(scripts.storyStoredBytes)+' bytes for story and '+fmt(scripts.baseStoredBytes)+' bytes for base, totaling '+fmt(scripts.storyStoredBytes+scripts.baseStoredBytes)+' bytes.';
+   $('script-decoded').textContent='Decoded program bodies total '+fmt(scripts.decodedBodyBytes)+' bytes, including metadata. The bytecode-only size and the percentage translated to Windows remain unknown.';
+  }else{
    $('scope-gap').textContent='The total amount of script code is still unknown.';
   }
   const pkg=d.packageCode;
