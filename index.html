@@ -392,7 +392,7 @@ function show(d){
    const open=objects.openTargets.toLocaleString('en-US');
    $('object-progress').textContent='Prepared for Windows linking. '+objects.bytes.toLocaleString('en-US')+' original bytes. '+open+' original code or data targets still use test placeholders.';
   }
-  const gain=code.lastRun;
+  const gain=pkg?.lastRun || code.lastRun;
   $('portgain').hidden=!gain;
   if(gain){
    const signed=new Intl.NumberFormat('en-US',{signDisplay:'always'});
