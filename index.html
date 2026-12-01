@@ -370,7 +370,9 @@ function show(d){
    const fmt=n=>n.toLocaleString('en-US');
    const percent=(100*scripts.executed/scripts.totalUnits).toLocaleString('en-US',{maximumFractionDigits:2});
    $('scope-gap').textContent='Normal standalone gameplay has reached '+fmt(scripts.executed)+' of '+fmt(scripts.totalUnits)+' cataloged scripts ('+percent+'%).';
-   if(scripts.testedBlocks!==undefined){
+   if(scripts.testedFunctions!==undefined){
+    $('scope-gap').textContent+=' Windows tests separately matched '+fmt(scripts.testedFunctions)+' complete script functions across '+fmt(scripts.functionPrograms)+' programs in '+fmt(scripts.functionComparisons)+' controlled calls.';
+   }else if(scripts.testedBlocks!==undefined){
     $('scope-gap').textContent+=' In separate Windows tests, '+fmt(scripts.testedBlocks)+' instruction sequences from '+fmt(scripts.testedPrograms)+' named scripts matched the original.';
    }
    $('script-counts').textContent='The build directory lists '+fmt(scripts.storyUnits)+' scripts in the story archive and '+fmt(scripts.totalUnits-scripts.storyUnits)+' in the base archive.';
